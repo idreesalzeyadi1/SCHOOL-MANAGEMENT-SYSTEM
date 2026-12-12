@@ -1,0 +1,133 @@
+import { useState } from 'react'
+import { UserPlus, Pencil, Eye, EyeOff, Copy, KeyRound } from 'lucide-react'
+import { useData } from '../context/DataContext'
+import { useAuth } from '../context/AuthContext'
+import { Badge, Empty, Field, Modal, PageHeader, Section, TableWrap, THead, SearchBox, useToast } from '../components/ui'
+import { PERMS, effectivePerms } from '../lib/perms'
+import { cn } from '../lib/utils'
+
+export const ROLES = [['super', 'Super Admin', 'Everything: accounts, campuses, all data'], ['admin', 'Principal / Admin', 'Campus operations, staff, students, approvals'], ['accountant', 'Accountant / Bursar', 'Fees, vouchers, receipts, dues, reports'], ['teacher', 'Teacher', 'Attendance and marks for assigned classes'], ['student', 'Student', 'Own timetable, results, attendance, notices'], ['frontdesk', 'Front Desk', 'Admissions, visitors, appointments, directory']]
+
+function ChipPick({ options, value, onChange, empty }) {
+  const toggle = (o) => onChange(value.includes(o) ? value.filter((x) => x !== o) : [...value, o])
+  if (!options.length) return <div className="text-xs text-slate-400">{empty}</div>
+  return <div className="flex flex-wrap gap-2">{options.map((o) => <button type="button" key={o} onClick={() => toggle(o)} className={cn('rounded-full border px-3 py-1 text-xs font-semibold', value.includes(o) ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-slate-600')}>{o}</button>)}</div>
+}
+
+function StudentLogins() {
+  const { db, createStudentLogin } = useData(); const toast = useToast()
+  const [q, setQ] = useState(''); const [show, setShow] = useState({}); const [busy, setBusy] = useState('')
+  const cred = Object.fromEntries(db.credentials.map((c) => [c.id, c]))
+  const rows = db.students.filter((s) => !q || (s.name + s.cls + s.grn + (cred[s.id]?.email || '')).toLowerCase().includes(q.toLowerCase()))
+  const copy = (s) => { try { navigator.clipboard.writeText(s); toast('Copied') } catch {} }
+  const make = async (s) => { setBusy(s.id); try { await createStudentLogin(s); toast('Login created') } catch (e) { toast(e.message) } finally { setBusy('') } }
+  return (
+    <Section title="Student logins" subtitle="Email and password of every student account — visible only to Super Admin and Principal." pad={false} className="mt-6">
+      <div className="p-5"><SearchBox value={q} onChange={setQ} placeholder="Search student, class, GRN or email…" className="max-w-sm" /></div>
+      <TableWrap><THead cols={['Student', 'Class', 'Login email', 'Password', '']} /><tbody>{rows.map((s) => { const c = cred[s.id]; return (
+        <tr key={s.id} className="border-b border-slate-100">
+          <td className="td"><b>{s.name}</b><div className="text-xs text-slate-500">GRN-{s.grn}</div></td>
+          <td className="td"><Badge tone="blue">{s.cls}</Badge></td>
+          <td className="td font-mono text-xs">{c ? <span className="flex items-center gap-1">{c.email}<button onClick={() => copy(c.email)} className="rounded p-1 text-slate-400 hover:text-brand"><Copy size={13} /></button></span> : <span className="text-slate-300">No login yet</span>}</td>
+          <td className="td font-mono text-xs">{c ? <span className="flex items-center gap-1">{show[s.id] ? c.password : '••••••••'}<button onClick={() => setShow({ ...show, [s.id]: !show[s.id] })} className="rounded p-1 text-slate-400 hover:text-brand">{show[s.id] ? <EyeOff size={13} /> : <Eye size={13} />}</button><button onClick={() => copy(c.password)} className="rounded p-1 text-slate-400 hover:text-brand"><Copy size={13} /></button></span> : null}</td>
+          <td className="td">{!c && <button className="btn-soft !py-1.5" disabled={busy === s.id} onClick={() => make(s)}><KeyRound size={13} />{busy === s.id ? 'Creating…' : 'Create login'}</button>}</td>
+        </tr>) })}</tbody></TableWrap>
+      {!rows.length && <Empty text="No students yet." />}
+    </Section>
+  )
+}
+
+const blank = { name: '', email: '', password: '', role: 'teacher', title: '', phone: '', cnic: '', address: '', subjects: '', classes: [], classTeacherOf: [], permissions: {} }
+
+// Shared by Super Admin and Principal. Principal cannot create / edit Super Admins.
+export default function UsersPage() {
+  const { user } = useAuth()
+  const { db, setProfile, createUser, patch } = useData(); const toast = useToast()
+  const isSuper = user.role === 'super'
+  const roles = ROLES.filter(([k]) => isSuper || k !== 'super')
+  const [q, setQ] = useState('')
+  const [modal, setModal] = useState(null) // null | 'new' | profile row
+  const [f, setF] = useState(blank); const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
+  const classOpts = [...new Set([...db.classes.map((c) => c.name), ...db.students.map((s) => s.cls)].filter(Boolean))].sort()
+  const staffOf = (p) => db.staff.find((s) => s.id === p.teacher_id)
+  const rows = db.profiles.filter((p) => !q || ((p.name || '') + p.email + p.role + (p.phone || '')).toLowerCase().includes(q.toLowerCase()))
+
+  const openNew = () => { setF({ ...blank, permissions: effectivePerms({ role: 'teacher', permissions: {} }) }); setErr(''); setModal('new') }
+  const openEdit = (p) => {
+    const st = staffOf(p)
+    setF({ ...blank, id: p.id, email: p.email, name: p.name || '', role: p.role, title: p.title || '', phone: p.phone || '', cnic: p.cnic || '', address: p.address || '', subjects: st?.subject || '', classes: st?.classes || [], classTeacherOf: p.class_teacher_of || [], permissions: effectivePerms(p), teacher_id: p.teacher_id })
+    setErr(''); setModal(p)
+  }
+  const setRole = (role) => setF((x) => ({ ...x, role, permissions: effectivePerms({ role, permissions: {} }) }))
+  const isTeacher = f.role === 'teacher'
+
+  const submit = async () => {
+    setErr('')
+    if (!f.name.trim()) return setErr('Name is required.')
+    setBusy(true)
+    try {
+      if (modal === 'new') {
+        if (!f.email.trim() || f.password.length < 6) throw new Error('Email and a password of at least 6 characters are required.')
+        await createUser(f); toast('User created')
+      } else {
+        await setProfile(f.id, { name: f.name, title: f.title || null, phone: f.phone || null, cnic: f.cnic || null, address: f.address || null, role: f.role, class_teacher_of: isTeacher ? f.classTeacherOf : [], permissions: f.permissions })
+        if (isTeacher && f.teacher_id) patch('staff', f.teacher_id, { name: f.name, subject: f.subjects, classes: f.classes, phone: f.phone })
+        toast('Saved')
+      }
+      setModal(null)
+    } catch (e) { setErr(e.message) } finally { setBusy(false) }
+  }
+
+  return (
+    <>
+      <PageHeader eyebrow="Platform Governance" title="User Management" subtitle="Add teachers, accountants, front desk and students; set what each person is allowed to do." actions={<button className="btn-primary" onClick={openNew}><UserPlus size={15} />Add User</button>} />
+      <Modal wide open={!!modal} onClose={() => setModal(null)} title={modal === 'new' ? 'Add User' : 'Edit User & Permissions'} footer={<><button className="btn-soft" onClick={() => setModal(null)}>Cancel</button><button className="btn-primary" disabled={busy} onClick={submit}>{busy ? 'Saving…' : modal === 'new' ? 'Create User' : 'Save changes'}</button></>}>
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Full name" required><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+            <Field label="Designation"><input className="input" placeholder="e.g. Computer Science Teacher" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
+            <Field label="Email" required><input className="input" type="email" disabled={modal !== 'new'} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
+            {modal === 'new' && <Field label="Password" required hint="Minimum 6 characters. Share it with the user."><input className="input" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>}
+            <Field label="Phone"><input className="input" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
+            <Field label="CNIC"><input className="input" placeholder="12345-1234567-1" value={f.cnic} onChange={(e) => setF({ ...f, cnic: e.target.value })} /></Field>
+            <div className="sm:col-span-2"><Field label="Address"><input className="input" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></Field></div>
+            <Field label="Role" required><select className="input" value={f.role} onChange={(e) => setRole(e.target.value)}>{roles.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Field>
+          </div>
+          {isTeacher && (
+            <div className="space-y-4 rounded-xl bg-slate-50 p-4">
+              <Field label="Subjects taught (comma separated)"><input className="input" placeholder="e.g. Computer Science, Math" value={f.subjects} onChange={(e) => setF({ ...f, subjects: e.target.value })} /></Field>
+              <Field label="Classes they teach" hint="They can mark attendance / marks for these classes, for their own subjects."><ChipPick options={classOpts} value={f.classes} onChange={(v) => setF({ ...f, classes: v })} empty="No classes yet — add students or classes first." /></Field>
+              <Field label="Class teacher of" hint="As class teacher they get attendance and marks of ALL subjects in that class."><ChipPick options={classOpts} value={f.classTeacherOf} onChange={(v) => setF({ ...f, classTeacherOf: v })} empty="No classes yet." /></Field>
+            </div>
+          )}
+          {f.role === 'student' && modal && modal !== 'new' && (
+            <Field label="Linked student record"><select className="input" value={modal.student_id || ''} onChange={(e) => { setProfile(modal.id, { student_id: e.target.value || null }); setModal({ ...modal, student_id: e.target.value || null }) }}><option value="">Select student…</option>{db.students.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.cls})</option>)}</select></Field>
+          )}
+          {isTeacher && (
+            <Field label="Permissions" hint="Ticked items are allowed. Applies to classes assigned above.">
+              <div className="grid gap-2 sm:grid-cols-2">{PERMS.map(([k, n]) => <label key={k} className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm"><input type="checkbox" checked={!!f.permissions[k]} onChange={(e) => setF({ ...f, permissions: { ...f.permissions, [k]: e.target.checked } })} />{n}</label>)}</div>
+            </Field>
+          )}
+          {err && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{err}</div>}
+        </div>
+      </Modal>
+      <Section pad={false}>
+        <div className="p-5"><SearchBox value={q} onChange={setQ} placeholder="Search name, email, phone or role…" className="max-w-sm" /></div>
+        <TableWrap><THead cols={['Name', 'Contact', 'Designation', 'Role', 'Class teacher of', '']} /><tbody>{rows.map((p) => {
+          const locked = !isSuper && p.role === 'super'
+          return (
+            <tr key={p.id} className="border-b border-slate-100">
+              <td className="td"><div className="font-semibold">{p.name || '—'}</div><div className="text-xs text-slate-500">{p.email}</div></td>
+              <td className="td text-xs">{p.phone || '—'}{p.cnic ? <div className="text-slate-400">{p.cnic}</div> : null}</td>
+              <td className="td text-sm">{p.title || '—'}</td>
+              <td className="td"><Badge tone={p.role === 'pending' ? 'amber' : 'blue'}>{ROLES.find((r) => r[0] === p.role)?.[1] || 'Pending'}</Badge></td>
+              <td className="td text-xs">{(p.class_teacher_of || []).join(', ') || '—'}</td>
+              <td className="td">{!locked && <button className="btn-soft !py-1.5" onClick={() => openEdit(p)}><Pencil size={13} />Edit</button>}</td>
+            </tr>)
+        })}</tbody></TableWrap>
+        {!rows.length && <Empty text="No accounts." />}
+      </Section>
+      <StudentLogins />
+    </>
+  )
+}

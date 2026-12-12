@@ -1,0 +1,144 @@
+-- ============================================================================
+-- School Management System — Supabase schema (run ONCE per school/project)
+-- Supabase Dashboard > SQL Editor > New query > paste this whole file > Run.
+-- Safe to re-run. First account created in Authentication becomes the Super Admin.
+-- ============================================================================
+
+-- ---------- profiles (one per login) ----------
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text,
+  name text,
+  title text,
+  role text not null default 'pending'
+    check (role in ('pending','super','admin','accountant','teacher','student','frontdesk')),
+  student_id text,
+  teacher_id text,
+  created_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+
+create or replace function public.my_role() returns text
+language sql security definer set search_path = public stable as
+$$ select role from public.profiles where id = auth.uid() $$;
+
+create or replace function public.my_student_id() returns text
+language sql security definer set search_path = public stable as
+$$ select student_id from public.profiles where id = auth.uid() $$;
+
+-- New auth user -> profile row. Very first user = super admin, everyone else waits for approval.
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, email, name, role)
+  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'name', split_part(new.email,'@',1)),
+          case when exists (select 1 from public.profiles) then 'pending' else 'super' end)
+  on conflict (id) do nothing;
+  return new;
+end $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+drop policy if exists profiles_read on public.profiles;
+drop policy if exists profiles_super_write on public.profiles;
+create policy profiles_read on public.profiles for select using (id = auth.uid() or public.my_role() = 'super');
+create policy profiles_super_write on public.profiles for all using (public.my_role() = 'super') with check (public.my_role() = 'super');
+
+-- ---------- data tables (id + jsonb document) with role based access ----------
+do $$
+declare
+  t text; r text[]; w text[];
+  everyone text[] := array['super','admin','accountant','teacher','student','frontdesk'];
+  staffall text[] := array['super','admin','accountant','teacher','frontdesk'];
+  cfg jsonb := jsonb_build_object(
+    'students',        jsonb_build_object('r', staffall, 'w', array['super','admin','frontdesk']),
+    'vouchers',        jsonb_build_object('r', array['super','admin','accountant'], 'w', array['super','admin','accountant']),
+    'payments',        jsonb_build_object('r', array['super','admin','accountant'], 'w', array['super','accountant']),
+    'ledger_notes',    jsonb_build_object('r', array['super','admin','accountant'], 'w', array['super','admin','accountant']),
+    'enquiries',       jsonb_build_object('r', array['super','admin','frontdesk'], 'w', array['super','admin','frontdesk']),
+    'visitors',        jsonb_build_object('r', array['super','admin','frontdesk'], 'w', array['super','admin','frontdesk']),
+    'appointments',    jsonb_build_object('r', array['super','admin','frontdesk'], 'w', array['super','admin','frontdesk']),
+    'follow_ups',      jsonb_build_object('r', array['super','admin','frontdesk'], 'w', array['super','admin','frontdesk']),
+    'gate_passes',     jsonb_build_object('r', array['super','admin','frontdesk'], 'w', array['super','admin','frontdesk']),
+    'admissions',      jsonb_build_object('r', array['super','admin','frontdesk'], 'w', array['super','admin','frontdesk']),
+    'announcements',   jsonb_build_object('r', everyone, 'w', array['super','admin']),
+    'exams',           jsonb_build_object('r', everyone, 'w', array['super','admin']),
+    'calendar_events', jsonb_build_object('r', everyone, 'w', array['super','admin']),
+    'timetable',       jsonb_build_object('r', everyone, 'w', array['super','admin']),
+    'classes',         jsonb_build_object('r', everyone, 'w', array['super','admin']),
+    'subjects',        jsonb_build_object('r', everyone, 'w', array['super','admin']),
+    'homework',        jsonb_build_object('r', everyone, 'w', array['super','admin','teacher']),
+    'materials',       jsonb_build_object('r', everyone, 'w', array['super','admin','teacher']),
+    'lesson_plans',    jsonb_build_object('r', array['super','admin','teacher'], 'w', array['super','admin','teacher']),
+    'campuses',        jsonb_build_object('r', array['super','admin'], 'w', array['super']),
+    'admins',          jsonb_build_object('r', array['super','admin'], 'w', array['super']),
+    'staff',           jsonb_build_object('r', staffall, 'w', array['super','admin']),
+    'parents',         jsonb_build_object('r', array['super','admin','frontdesk'], 'w', array['super','admin']),
+    'leave_requests',  jsonb_build_object('r', array['super','admin'], 'w', array['super','admin']),
+    'audit_logs',      jsonb_build_object('r', array['super','admin'], 'w', array[]::text[]),
+    'attendance',      jsonb_build_object('r', array['super','admin','teacher'], 'w', array['super','admin','teacher']),
+    'marks',           jsonb_build_object('r', array['super','admin','teacher'], 'w', array['super','admin','teacher'])
+  );
+begin
+  for t in select jsonb_object_keys(cfg) loop
+    execute format('create table if not exists public.%I (id text primary key, data jsonb not null default ''{}''::jsonb, created_at timestamptz not null default now())', t);
+    execute format('alter table public.%I enable row level security', t);
+    r := array(select jsonb_array_elements_text(cfg->t->'r'));
+    w := array(select jsonb_array_elements_text(cfg->t->'w'));
+    execute format('drop policy if exists %I on public.%I', t||'_read', t);
+    execute format('drop policy if exists %I on public.%I', t||'_write', t);
+    execute format('create policy %I on public.%I for select using (public.my_role() = any(%L::text[]))', t||'_read', t, r);
+    if array_length(w,1) > 0 then
+      execute format('create policy %I on public.%I for all using (public.my_role() = any(%L::text[])) with check (public.my_role() = any(%L::text[]))', t||'_write', t, w, w);
+    end if;
+  end loop;
+end $$;
+
+-- audit log: every signed-in user may add entries
+drop policy if exists audit_logs_insert on public.audit_logs;
+create policy audit_logs_insert on public.audit_logs for insert with check (public.my_role() in ('super','admin','accountant','teacher','student','frontdesk'));
+
+-- students can read ONLY their own rows
+drop policy if exists students_self on public.students;
+create policy students_self on public.students for select using (public.my_role() = 'student' and id = public.my_student_id());
+drop policy if exists vouchers_self on public.vouchers;
+create policy vouchers_self on public.vouchers for select using (public.my_role() = 'student' and data->>'studentId' = public.my_student_id());
+drop policy if exists attendance_self on public.attendance;
+create policy attendance_self on public.attendance for select using (public.my_role() = 'student' and data->>'studentId' = public.my_student_id());
+drop policy if exists marks_self on public.marks;
+create policy marks_self on public.marks for select using (public.my_role() = 'student' and data->>'studentId' = public.my_student_id() and (data->>'submitted')::boolean);
+
+
+-- ---------- API access (newer Supabase projects do not grant this automatically) ----------
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+alter default privileges in schema public grant execute on functions to authenticated;
+
+
+-- ---------- user details, per-user permissions, class teachers (safe to re-run) ----------
+alter table public.profiles add column if not exists phone text;
+alter table public.profiles add column if not exists cnic text;
+alter table public.profiles add column if not exists address text;
+alter table public.profiles add column if not exists permissions jsonb not null default '{}'::jsonb;
+alter table public.profiles add column if not exists class_teacher_of text[] not null default '{}';
+
+-- Admin (principal) can also see and manage accounts, but can never create or edit a Super Admin.
+drop policy if exists profiles_read on public.profiles;
+create policy profiles_read on public.profiles for select using (id = auth.uid() or public.my_role() in ('super','admin'));
+drop policy if exists profiles_admin_write on public.profiles;
+create policy profiles_admin_write on public.profiles for update
+  using (public.my_role() = 'admin' and role <> 'super')
+  with check (public.my_role() = 'admin' and role <> 'super');
+grant select, insert, update, delete on public.profiles to authenticated;
+
+
+-- ---------- student login credentials (visible ONLY to Super Admin / Admin) ----------
+create table if not exists public.credentials (id text primary key, data jsonb not null default '{}'::jsonb, created_at timestamptz not null default now());
+alter table public.credentials enable row level security;
+drop policy if exists credentials_admin on public.credentials;
+create policy credentials_admin on public.credentials for all using (public.my_role() in ('super','admin')) with check (public.my_role() in ('super','admin'));
+grant select, insert, update, delete on public.credentials to authenticated;
