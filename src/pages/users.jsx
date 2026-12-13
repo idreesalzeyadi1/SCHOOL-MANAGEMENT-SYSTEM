@@ -69,7 +69,7 @@ export default function UsersPage() {
   const [q, setQ] = useState('')
   const [modal, setModal] = useState(null) // null | 'new' | profile row
   const [f, setF] = useState(blank); const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
-  const classOpts = [...new Set([...db.classes.map((c) => c.name), ...db.students.map((s) => s.cls)].filter(Boolean))].sort()
+  const classOpts = (db.classes.length ? db.classes.map((c) => c.name) : [...new Set(db.students.map((s) => s.cls).filter(Boolean))]).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
   const staffOf = (p) => db.staff.find((s) => s.id === p.teacher_id)
   const rows = db.profiles.filter((p) => !q || ((p.name || '') + p.email + p.role + (p.phone || '')).toLowerCase().includes(q.toLowerCase()))
 

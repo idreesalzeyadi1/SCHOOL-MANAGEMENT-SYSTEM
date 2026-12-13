@@ -4,6 +4,7 @@ import { Field, Modal, useToast } from './ui'
 import { useData } from '../context/DataContext'
 import { offsetDay, today } from '../lib/utils'
 import { school } from '../config'
+import { gradeOf, sectionOf } from '../pages/classes'
 
 const blank = { name: '', gender: 'Male', dob: '', grade: '', section: '', father: '', fatherCnic: '', phone: '', address: '', admissionFee: '', monthlyFee: '', issue: true }
 
@@ -17,11 +18,14 @@ export default function StudentForm({ open, onClose, initial, onAdmitted, title 
     setF({ ...blank, ...initial, grade: initial.grade ?? (i > 0 ? c.slice(0, i) : c), section: initial.section ?? (i > 0 ? c.slice(i + 1) : '') })
   }, [open, initial])
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
-  const grades = [...new Set([...db.classes.map((c) => String(c.name).split('-')[0]), ...db.students.map((s) => s.grade || String(s.cls).split('-')[0])].filter(Boolean))]
+  const defs = db.classes.map((c) => ({ grade: gradeOf(c), section: sectionOf(c) }))
+  const grades = [...new Set([...defs.map((d) => d.grade), ...(f.grade ? [f.grade] : [])])]
+  const sections = [...new Set([...defs.filter((d) => d.grade === f.grade).map((d) => d.section).filter(Boolean), ...(f.section ? [f.section] : [])])]
   const cls = f.grade && f.section ? `${f.grade.trim()}-${f.section.trim().toUpperCase()}` : f.grade.trim()
   const total = (Number(f.admissionFee) || 0) + (Number(f.monthlyFee) || 0)
   const save = async () => {
     if (!f.name.trim() || !f.grade.trim() || !f.father.trim()) return toast('Name, class and father / guardian are required')
+    if (sections.length && !f.section) return toast('Please select a section')
     const n = db.students.length; const grn = String(100001 + n)
     const id = addStudent({ grn, roll: n + 1, name: f.name.trim(), gender: f.gender, dob: f.dob, grade: f.grade.trim(), section: f.section.trim().toUpperCase(), cls, father: f.father.trim(), fatherCnic: f.fatherCnic, phone: f.phone, address: f.address, admissionFee: Number(f.admissionFee) || 0, monthlyFee: Number(f.monthlyFee) || 0 })
     if (f.issue && total > 0) issueVoucher({ studentId: id, payable: total, label: 'Admission & first month', term: school.term, due: offsetDay(10), items: [...(Number(f.admissionFee) ? [{ head: 'Admission fee', amount: Number(f.admissionFee) }] : []), ...(Number(f.monthlyFee) ? [{ head: 'Monthly tuition fee', amount: Number(f.monthlyFee) }] : [])] })
@@ -49,8 +53,8 @@ export default function StudentForm({ open, onClose, initial, onAdmitted, title 
             <Field label="Gender"><select className="input" value={f.gender} onChange={set('gender')}><option>Male</option><option>Female</option></select></Field>
             <Field label="Date of birth"><input className="input" type="date" max={today()} value={f.dob} onChange={set('dob')} /></Field>
           </div>
-          <Field label="Class" required hint="e.g. 9, 10, Nursery"><input className="input" list="grade-list" value={f.grade} onChange={set('grade')} /><datalist id="grade-list">{grades.map((g) => <option key={g} value={g} />)}</datalist></Field>
-          <Field label="Section" hint="e.g. A, B — leave empty if none"><input className="input" value={f.section} onChange={set('section')} /></Field>
+          <Field label="Class" required hint={grades.length ? 'Choose from your defined classes' : 'No classes defined yet — add them in Classes & Sections first'}><select className="input" value={f.grade} onChange={(e) => setF({ ...f, grade: e.target.value, section: '' })}><option value="">Select class…</option>{grades.map((g) => <option key={g} value={g}>{g}</option>)}</select></Field>
+          <Field label="Section" hint={f.grade && !sections.length ? 'This class has no sections' : ''}><select className="input" value={f.section} onChange={set('section')} disabled={!sections.length}><option value="">{sections.length ? 'Select section…' : '—'}</option>{sections.map((s) => <option key={s} value={s}>{s}</option>)}</select></Field>
           <Field label="Father / guardian" required><input className="input" value={f.father} onChange={set('father')} /></Field>
           <Field label="Guardian CNIC"><input className="input" placeholder="12345-1234567-1" value={f.fatherCnic} onChange={set('fatherCnic')} /></Field>
           <Field label="Phone"><input className="input" value={f.phone} onChange={set('phone')} /></Field>

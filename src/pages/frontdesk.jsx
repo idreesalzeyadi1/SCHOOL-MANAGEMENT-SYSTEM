@@ -115,7 +115,7 @@ function NewAdmission() {
           <Field label="Student full name" required><input className="input" value={f.name} onChange={set('name')} /></Field>
           <Field label="Gender"><select className="input" value={f.gender} onChange={set('gender')}><option>Male</option><option>Female</option></select></Field>
           <Field label="Date of birth"><input className="input" type="date" value={f.dob} onChange={set('dob')} /></Field>
-          <Field label="Admit to class" required><select className="input" value={f.cls} onChange={set('cls')}><option value="">Select…</option>{['KG-1', '1-A', '2-A', '3-A', '4-A', '5-A', '6-A', '6-B', '7-A', '8-A', '8-B', '9-A', '9-B', '10-A', '10-B', 'Hifz-1'].map((c) => <option key={c}>{c}</option>)}</select></Field>
+          <Field label="Admit to class" required><select className="input" value={f.cls} onChange={set('cls')}><option value="">Select…</option>{db.classes.map((c) => c.name).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map((c) => <option key={c}>{c}</option>)}</select></Field>
           <Field label="Previous school"><input className="input" value={f.prev} onChange={set('prev')} /></Field>
           <Field label="Father / guardian name" required><input className="input" value={f.father} onChange={set('father')} /></Field>
           <Field label="Contact phone" required><input className="input" value={f.phone} onChange={set('phone')} /></Field>

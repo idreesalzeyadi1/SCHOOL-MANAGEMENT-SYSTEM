@@ -11,6 +11,7 @@ import { Empty } from '../components/ui'
 import UsersPage from './users'
 import Attendance from './attendance'
 import AdmissionRequests from './admissions'
+import ClassesPage from './classes'
 import StudentForm from '../components/StudentForm'
 
 function Dashboard() {
@@ -131,5 +132,5 @@ function Timetable() {
 }
 
 export default function Principal() {
-  return (<><Route index element={<Dashboard />} /><Route path="classes" element={<Classes />} /><Route path="subjects" element={<Subjects />} /><Route path="timetable" element={<Timetable />} /><Route path="calendar" element={<Calendar />} /><Route path="students" element={<Students />} /><Route path="staff" element={<Staff />} /><Route path="users" element={<UsersPage />} /><Route path="parents" element={<Parents />} /><Route path="attendance" element={<Attendance />} /><Route path="homework" element={<Homework />} /><Route path="materials" element={<Materials />} /><Route path="lessons" element={<Lessons />} /><Route path="exams" element={<Exams />} /><Route path="marks" element={<Marks />} /><Route path="results" element={<Results />} /><Route path="admissions" element={<Admissions />} /><Route path="fees" element={<Fees />} /><Route path="profile" element={<ProfilePage />} /></>)
+  return (<><Route index element={<Dashboard />} /><Route path="classes" element={<ClassesPage />} /><Route path="subjects" element={<Subjects />} /><Route path="timetable" element={<Timetable />} /><Route path="calendar" element={<Calendar />} /><Route path="students" element={<Students />} /><Route path="staff" element={<Staff />} /><Route path="users" element={<UsersPage />} /><Route path="parents" element={<Parents />} /><Route path="attendance" element={<Attendance />} /><Route path="homework" element={<Homework />} /><Route path="materials" element={<Materials />} /><Route path="lessons" element={<Lessons />} /><Route path="exams" element={<Exams />} /><Route path="marks" element={<Marks />} /><Route path="results" element={<Results />} /><Route path="admissions" element={<Admissions />} /><Route path="fees" element={<Fees />} /><Route path="profile" element={<ProfilePage />} /></>)
 }

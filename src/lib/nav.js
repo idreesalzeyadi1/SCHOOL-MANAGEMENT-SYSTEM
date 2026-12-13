@@ -14,7 +14,7 @@ const I = (to, label, icon, badge) => ({ to, label, icon, badge })
 export const navFor = (role, user) =>
   ({
     super: [
-      { title: 'Platform Governance', items: [I('', 'Dashboard', LayoutDashboard), I('campuses', 'Schools / Campuses', Building2), I('admins', 'Admin Accounts', UserCog), I('users', 'User Management', Users), I('attendance', 'Attendance', ClipboardCheck), I('admissions', 'Admission Requests', UserPlus), I('roles', 'Roles & Permissions', ShieldCheck), I('academic-config', 'Academic Configuration', GraduationCap)] },
+      { title: 'Platform Governance', items: [I('', 'Dashboard', LayoutDashboard), I('campuses', 'Schools / Campuses', Building2), I('admins', 'Admin Accounts', UserCog), I('users', 'User Management', Users), I('attendance', 'Attendance', ClipboardCheck), I('admissions', 'Admission Requests', UserPlus), I('classes', 'Classes & Sections', BookOpen), I('roles', 'Roles & Permissions', ShieldCheck), I('academic-config', 'Academic Configuration', GraduationCap)] },
       { title: 'Operations & Security', items: [I('settings', 'System Settings', Settings), I('audit', 'Audit Logs', ScrollText), I('backup', 'Backup & Recovery', DatabaseBackup), I('security', 'Profile & Security', Lock)] },
     ],
     admin: [
