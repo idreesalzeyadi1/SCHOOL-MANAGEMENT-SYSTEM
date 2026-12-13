@@ -17,8 +17,8 @@ function build(role, db, user) {
   if (role === 'admin' || role === 'super') {
     const l = db.leaveRequests.filter((x) => x.status === 'pending')
     if (l.length) n.push({ id: 'leave-' + l.length, title: `${l.length} leave request(s) pending`, text: 'Faculty leave needs approval.', to: '' })
-    const e = db.enquiries.filter((x) => x.status === 'Admission Pending').length
-    if (e) n.push({ id: 'enq-' + e, title: `${e} admission(s) pending`, text: 'Admission enquiries waiting for a decision.', to: 'admissions' })
+    const e = db.admissions.filter((x) => x.status === 'pending').length
+    if (e) n.push({ id: 'adm-' + e, title: `${e} admission request(s) awaiting approval`, text: 'Sent by the front desk — review and approve.', to: 'admissions' })
   }
   if (role === 'admin' || role === 'accountant') {
     const od = db.vouchers.filter((v) => v.payable > v.paid && v.due && daysBetween(v.due, t) > 0)

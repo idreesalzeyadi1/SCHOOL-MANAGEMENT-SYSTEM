@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Copy } from 'lucide-react'
 import { Field, Modal, useToast } from './ui'
 import { useData } from '../context/DataContext'
@@ -8,9 +8,14 @@ import { school } from '../config'
 const blank = { makeLogin: true, name: '', gender: 'Male', dob: '', grade: '', section: '', father: '', fatherCnic: '', phone: '', address: '', admissionFee: '', monthlyFee: '', issue: true }
 
 // Admission form: class + section, guardian, address and fee set-up. Used by the Principal.
-export default function StudentForm({ open, onClose }) {
+export default function StudentForm({ open, onClose, initial, onAdmitted, title }) {
   const { db, addStudent, issueVoucher, createStudentLogin } = useData(); const toast = useToast()
   const [f, setF] = useState(blank); const [done, setDone] = useState(null); const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (!open || !initial) return
+    const c = String(initial.cls || ''); const i = c.lastIndexOf('-')
+    setF({ ...blank, ...initial, grade: initial.grade ?? (i > 0 ? c.slice(0, i) : c), section: initial.section ?? (i > 0 ? c.slice(i + 1) : '') })
+  }, [open, initial])
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const grades = [...new Set([...db.classes.map((c) => String(c.name).split('-')[0]), ...db.students.map((s) => s.grade || String(s.cls).split('-')[0])].filter(Boolean))]
   const cls = f.grade && f.section ? `${f.grade.trim()}-${f.section.trim().toUpperCase()}` : f.grade.trim()
@@ -20,6 +25,7 @@ export default function StudentForm({ open, onClose }) {
     const n = db.students.length; const grn = String(100001 + n)
     const id = addStudent({ grn, roll: n + 1, name: f.name.trim(), gender: f.gender, dob: f.dob, grade: f.grade.trim(), section: f.section.trim().toUpperCase(), cls, father: f.father.trim(), fatherCnic: f.fatherCnic, phone: f.phone, address: f.address, admissionFee: Number(f.admissionFee) || 0, monthlyFee: Number(f.monthlyFee) || 0 })
     if (f.issue && total > 0) issueVoucher({ studentId: id, payable: total, label: 'Admission & first month', term: school.term, due: offsetDay(10), items: [...(Number(f.admissionFee) ? [{ head: 'Admission fee', amount: Number(f.admissionFee) }] : []), ...(Number(f.monthlyFee) ? [{ head: 'Monthly tuition fee', amount: Number(f.monthlyFee) }] : [])] })
+    onAdmitted?.(id)
     const stu = { id, grn, name: f.name.trim(), cls }
     let login = null
     if (f.makeLogin) {
@@ -40,7 +46,7 @@ export default function StudentForm({ open, onClose }) {
     </Modal>
   )
   return (
-    <Modal wide open={open} onClose={close} title="New Student Admission" footer={<><button className="btn-soft" onClick={close}>Cancel</button><button className="btn-primary" disabled={busy} onClick={save}>{busy ? 'Creating login…' : 'Admit student'}</button></>}>
+    <Modal wide open={open} onClose={close} title={title || 'New Student Admission'} footer={<><button className="btn-soft" onClick={close}>Cancel</button><button className="btn-primary" disabled={busy} onClick={save}>{busy ? 'Creating login…' : initial ? 'Approve & admit' : 'Admit student'}</button></>}>
       <div className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Student full name" required><input className="input" value={f.name} onChange={set('name')} /></Field>

@@ -6,6 +6,7 @@ import { Avatar, Badge, Empty, Field, Modal, PageHeader, Section, Stat, TableWra
 import { ListPage, ProfilePage } from './shared'
 import UsersPage from './users'
 import Attendance from './attendance'
+import AdmissionRequests from './admissions'
 import { school } from '../config'
 import { num, timeAgo, cn } from '../lib/utils'
 
@@ -87,5 +88,5 @@ function Backup() {
 }
 
 export default function SuperAdmin() {
-  return (<><Route index element={<Dashboard />} /><Route path="campuses" element={<Campuses />} /><Route path="admins" element={<Admins />} /><Route path="users" element={<UsersPage />} /><Route path="attendance" element={<Attendance />} /><Route path="roles" element={<Roles />} /><Route path="academic-config" element={<AcademicConfig />} /><Route path="settings" element={<SystemSettings />} /><Route path="audit" element={<Audit />} /><Route path="backup" element={<Backup />} /><Route path="security" element={<ProfilePage />} /></>)
+  return (<><Route index element={<Dashboard />} /><Route path="campuses" element={<Campuses />} /><Route path="admins" element={<Admins />} /><Route path="users" element={<UsersPage />} /><Route path="attendance" element={<Attendance />} /><Route path="admissions" element={<AdmissionRequests />} /><Route path="roles" element={<Roles />} /><Route path="academic-config" element={<AcademicConfig />} /><Route path="settings" element={<SystemSettings />} /><Route path="audit" element={<Audit />} /><Route path="backup" element={<Backup />} /><Route path="security" element={<ProfilePage />} /></>)
 }

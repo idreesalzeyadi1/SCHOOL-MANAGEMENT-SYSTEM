@@ -27,7 +27,7 @@ function Dashboard() {
         <Stat label="New Enquiries" value={db.enquiries.length} icon={HelpCircle} sub={<span className="text-emerald-600">↑ {db.enquiries.filter((e) => e.at === today()).length} today</span>} />
         <Stat label="Follow-ups Due" value={dueFU.length} icon={PhoneCall} tone="red" sub={<span className="text-red-600">due today or overdue</span>} />
         <Stat label="Today's Visitors" value={visToday.length} icon={Users} sub={<span className="text-brand">● {onCampus.length} on campus</span>} />
-        <Stat label="Admissions In Progress" value={db.admissions.length + db.enquiries.filter((e) => e.status === 'Admission Pending').length} icon={ClipboardList} tone="green" sub="pending review" />
+        <Stat label="Admissions In Progress" value={db.admissions.filter((a) => a.status === 'pending').length + db.enquiries.filter((e) => e.status === 'Admission Pending').length} icon={ClipboardList} tone="green" sub="pending review" />
       </div>
       <div className="mt-5 grid gap-5 xl:grid-cols-[1.7fr_1fr]">
         <div className="space-y-5">
@@ -96,20 +96,19 @@ function Enquiries() {
 }
 
 function NewAdmission() {
-  const { db, addStudent, patch, add } = useData(); const toast = useToast(); const nav = useNavigate()
+  const { db, patch, add } = useData(); const { user } = useAuth(); const toast = useToast()
   const blank = { name: '', gender: 'Male', dob: '', cls: '', father: '', phone: '', address: '', prev: '', fromEnquiry: '' }
   const [f, setF] = useState(blank); const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const fill = (id) => { const e = db.enquiries.find((x) => x.id === id); if (e) setF({ ...f, fromEnquiry: id, name: e.student, father: e.parent, phone: e.phone, gender: e.gender || 'Male', prev: e.prev }); else setF({ ...f, fromEnquiry: '' }) }
   const submit = () => {
     if (!f.name || !f.cls || !f.father || !f.phone) return toast('Fill the required (*) fields')
-    addStudent({ name: f.name, gender: f.gender, cls: f.cls, father: f.father, phone: f.phone, dob: f.dob, address: f.address })
-    add('admissions', { name: f.name, cls: f.cls, at: today() })
-    if (f.fromEnquiry) patch('enquiries', f.fromEnquiry, { status: 'Admitted', followNote: 'Admission completed' })
-    toast('Admission completed: ' + f.name); nav('/frontdesk')
+    add('admissions', { status: 'pending', name: f.name, gender: f.gender, dob: f.dob, cls: f.cls, father: f.father, phone: f.phone, address: f.address, prev: f.prev, fromEnquiry: f.fromEnquiry, requestedBy: user.name, at: today() })
+    if (f.fromEnquiry) patch('enquiries', f.fromEnquiry, { status: 'Admission Pending', followNote: 'Sent to Principal for approval' })
+    toast('Admission request sent to Principal / Super Admin for approval'); setF(blank)
   }
   return (
     <>
-      <PageHeader serif={false} eyebrow="Institutional Admissions" title="New Admission" subtitle="Enrol a new student. Optionally pre-fill from an existing enquiry." />
+      <PageHeader serif={false} eyebrow="Institutional Admissions" title="New Admission" subtitle="Submit an admission request. The Principal / Super Admin will review and approve it before the student is enrolled." />
       <Section>
         <div className="grid gap-4 md:grid-cols-3">
           <Field label="Pre-fill from enquiry"><select className="input" value={f.fromEnquiry} onChange={(e) => fill(e.target.value)}><option value="">— None —</option>{db.enquiries.filter((e) => e.status !== 'Admitted').map((e) => <option key={e.id} value={e.id}>{e.student} ({e.id})</option>)}</select></Field>
@@ -122,7 +121,10 @@ function NewAdmission() {
           <Field label="Contact phone" required><input className="input" value={f.phone} onChange={set('phone')} /></Field>
           <Field label="Home address"><input className="input" value={f.address} onChange={set('address')} /></Field>
         </div>
-        <div className="mt-6 flex justify-end gap-2"><button className="btn-soft" onClick={() => setF(blank)}>Reset</button><button className="btn-primary" onClick={submit}><UserPlus size={15} />Complete Admission</button></div>
+        <div className="mt-6 flex justify-end gap-2"><button className="btn-soft" onClick={() => setF(blank)}>Reset</button><button className="btn-primary" onClick={submit}><UserPlus size={15} />Send for approval</button></div>
+      </Section>
+      <Section className="mt-5" title="My admission requests" subtitle="Status of requests you sent for approval." pad={false}>
+        {db.admissions.length ? <TableWrap><THead cols={['Student', 'Class', 'Date', 'Status']} /><tbody>{[...db.admissions].sort((a, b) => String(b.at).localeCompare(String(a.at))).map((a) => { const s = a.status || 'approved'; return <tr key={a.id} className="border-b border-slate-100"><td className="td font-semibold">{a.name}</td><td className="td">{a.cls}</td><td className="td text-xs">{a.at}</td><td className="td"><Badge tone={s === 'pending' ? 'amber' : s === 'rejected' ? 'red' : 'green'} dot>{s === 'pending' ? 'Waiting for approval' : s === 'rejected' ? 'Rejected' + (a.reason ? ' — ' + a.reason : '') : 'Approved'}</Badge></td></tr> })}</tbody></TableWrap> : <Empty text="No requests yet." />}
       </Section>
     </>
   )

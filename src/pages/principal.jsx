@@ -10,6 +10,7 @@ import { school } from '../config'
 import { Empty } from '../components/ui'
 import UsersPage from './users'
 import Attendance from './attendance'
+import AdmissionRequests from './admissions'
 import StudentForm from '../components/StudentForm'
 
 function Dashboard() {
@@ -113,7 +114,7 @@ function Results() {
 }
 function Admissions() {
   const { db } = useData()
-  return <ListPage eyebrow="School Operations" title="Admissions" subtitle="Enquiries and admission pipeline (managed by the front desk)." rows={db.enquiries} searchKeys={['student', 'parent']} cols={[{ h: 'Enquiry', k: 'id' }, { h: 'Student', k: 'student' }, { h: 'Parent', k: 'parent' }, { h: 'Grade', k: 'grade' }, { h: 'Status', r: (e) => <Badge tone={{ Admitted: 'green', Closed: 'slate', New: 'blue' }[e.status] || 'purple'}>{e.status}</Badge> }]} />
+  return <><AdmissionRequests /><div className="mt-6"><ListPage eyebrow="School Operations" title="Admissions" subtitle="Enquiries and admission pipeline (managed by the front desk)." rows={db.enquiries} searchKeys={['student', 'parent']} cols={[{ h: 'Enquiry', k: 'id' }, { h: 'Student', k: 'student' }, { h: 'Parent', k: 'parent' }, { h: 'Grade', k: 'grade' }, { h: 'Status', r: (e) => <Badge tone={{ Admitted: 'green', Closed: 'slate', New: 'blue' }[e.status] || 'purple'}>{e.status}</Badge> }]} /></div></>
 }
 function Fees() {
   const { db } = useData(); const rows = db.vouchers.map((v) => ({ ...v, student: db.students.find((s) => s.id === v.studentId)?.name, st: voucherStatus(v) }))
