@@ -5,7 +5,7 @@ import { useData } from '../context/DataContext'
 import { offsetDay, today } from '../lib/utils'
 import { school } from '../config'
 
-const blank = { makeLogin: true, name: '', gender: 'Male', dob: '', grade: '', section: '', father: '', fatherCnic: '', phone: '', address: '', admissionFee: '', monthlyFee: '', issue: true }
+const blank = { name: '', gender: 'Male', dob: '', grade: '', section: '', father: '', fatherCnic: '', phone: '', address: '', admissionFee: '', monthlyFee: '', issue: true }
 
 // Admission form: class + section, guardian, address and fee set-up. Used by the Principal.
 export default function StudentForm({ open, onClose, initial, onAdmitted, title }) {
@@ -27,12 +27,7 @@ export default function StudentForm({ open, onClose, initial, onAdmitted, title 
     if (f.issue && total > 0) issueVoucher({ studentId: id, payable: total, label: 'Admission & first month', term: school.term, due: offsetDay(10), items: [...(Number(f.admissionFee) ? [{ head: 'Admission fee', amount: Number(f.admissionFee) }] : []), ...(Number(f.monthlyFee) ? [{ head: 'Monthly tuition fee', amount: Number(f.monthlyFee) }] : [])] })
     onAdmitted?.(id)
     const stu = { id, grn, name: f.name.trim(), cls }
-    let login = null
-    if (f.makeLogin) {
-      setBusy(true)
-      try { login = await createStudentLogin(stu) } catch (e) { toast('Student admitted, but login failed: ' + e.message) } finally { setBusy(false) }
-    }
-    if (login) setDone({ name: stu.name, ...login }); else { toast('Student admitted'); close() }
+    toast('Student admitted' + (f.issue && total > 0 ? ' and first voucher issued' : '') + '. Create a login later from User Management when needed.'); close()
     setF(blank)
   }
   const close = () => { setDone(null); onClose() }
@@ -61,7 +56,6 @@ export default function StudentForm({ open, onClose, initial, onAdmitted, title 
           <Field label="Phone"><input className="input" value={f.phone} onChange={set('phone')} /></Field>
           <Field label="Address"><input className="input" value={f.address} onChange={set('address')} /></Field>
         </div>
-        <label className="flex items-center gap-2 rounded-xl bg-blue-50/60 p-3 text-sm"><input type="checkbox" checked={f.makeLogin} onChange={(e) => setF({ ...f, makeLogin: e.target.checked })} />Create student login (email &amp; password are generated automatically)</label>
         <div className="rounded-xl bg-slate-50 p-4">
           <div className="label mb-3">Fee set-up ({school.currency})</div>
           <div className="grid gap-4 sm:grid-cols-2">

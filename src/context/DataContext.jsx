@@ -155,6 +155,17 @@ export function DataProvider({ children }) {
         if (!ok) throw new Error('Login created but could not be linked' + (lastErr ? ' (' + lastErr + ')' : '') + '. Check the Student logins list.')
         return { email, password }
       },
+      changeStudentPassword: async (cred, newPassword) => {
+        if (!newPassword || newPassword.length < 6) throw new Error('Password must be at least 6 characters.')
+        const tmp = makeTempClient()
+        const { error } = await tmp.auth.signInWithPassword({ email: cred.email, password: cred.password })
+        if (error) throw new Error('The saved password no longer works (the student may have changed it). ' + error.message)
+        const r = await tmp.auth.updateUser({ password: newPassword })
+        if (r.error) throw new Error(r.error.message)
+        patch('credentials', cred.id, { password: newPassword })
+        await tmp.auth.signOut()
+        log('Student password changed: ' + cred.email, 'Administrator')
+      },
       setProfile: async (id, p) => {
         setDb((d) => ({ ...d, profiles: d.profiles.map((x) => (x.id === id ? { ...x, ...p } : x)) }))
         await run(supabase.from('profiles').update(p).eq('id', id))

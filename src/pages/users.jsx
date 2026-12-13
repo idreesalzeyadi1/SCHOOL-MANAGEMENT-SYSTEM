@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { Badge, Empty, Field, Modal, PageHeader, Section, TableWrap, THead, SearchBox, useToast } from '../components/ui'
 import { PERMS, effectivePerms } from '../lib/perms'
 import { cn } from '../lib/utils'
+import { school } from '../config'
 
 export const ROLES = [['super', 'Super Admin', 'Everything: accounts, campuses, all data'], ['admin', 'Principal / Admin', 'Campus operations, staff, students, approvals'], ['accountant', 'Accountant / Bursar', 'Fees, vouchers, receipts, dues, reports'], ['teacher', 'Teacher', 'Attendance and marks for assigned classes'], ['student', 'Student', 'Own timetable, results, attendance, notices'], ['frontdesk', 'Front Desk', 'Admissions, visitors, appointments, directory']]
 
@@ -15,14 +16,34 @@ function ChipPick({ options, value, onChange, empty }) {
 }
 
 function StudentLogins() {
-  const { db, createStudentLogin } = useData(); const toast = useToast()
+  const { db, createStudentLogin, changeStudentPassword } = useData(); const toast = useToast()
   const [q, setQ] = useState(''); const [show, setShow] = useState({}); const [busy, setBusy] = useState('')
+  const [mode, setMode] = useState(null) // { kind: 'create' | 'change', s, c }
+  const [fe, setFe] = useState(''); const [fp, setFp] = useState(''); const [er, setEr] = useState(''); const [wait, setWait] = useState(false)
+  const rnd = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; return Array.from({ length: 8 }, () => a[Math.floor(Math.random() * a.length)]).join('') }
+  const openCreate = (s) => { setFe(`${s.grn}@${school.studentDomain}`); setFp(rnd()); setEr(''); setMode({ kind: 'create', s }) }
+  const openChange = (s, c) => { setFp(rnd()); setEr(''); setMode({ kind: 'change', s, c }) }
+  const go = async () => {
+    setEr(''); setWait(true)
+    try {
+      if (mode.kind === 'create') { if (!fe.trim() || fp.length < 6) throw new Error('Email and a password of at least 6 characters are required.'); await createStudentLogin(mode.s, { email: fe, password: fp }); toast('Login created') }
+      else { await changeStudentPassword(mode.c, fp); toast('Password changed') }
+      setMode(null)
+    } catch (e) { setEr(e.message) } finally { setWait(false) }
+  }
   const cred = Object.fromEntries(db.credentials.map((c) => [c.id, c]))
   const rows = db.students.filter((s) => !q || (s.name + s.cls + s.grn + (cred[s.id]?.email || '')).toLowerCase().includes(q.toLowerCase()))
   const copy = (s) => { try { navigator.clipboard.writeText(s); toast('Copied') } catch {} }
-  const make = async (s) => { setBusy(s.id); try { await createStudentLogin(s); toast('Login created') } catch (e) { toast(e.message) } finally { setBusy('') } }
   return (
-    <Section title="Student logins" subtitle="Email and password of every student account — visible only to Super Admin and Principal." pad={false} className="mt-6">
+    <Section title="Student logins" subtitle="Create a login only when a student needs one. Email and password are visible only to Super Admin and Principal." pad={false} className="mt-6">
+      <Modal open={!!mode} onClose={() => setMode(null)} title={mode?.kind === 'create' ? 'Create student login' : 'Change student password'} footer={<><button className="btn-soft" onClick={() => setMode(null)}>Cancel</button><button className="btn-primary" disabled={wait} onClick={go}>{wait ? 'Please wait…' : mode?.kind === 'create' ? 'Create login' : 'Change password'}</button></>}>
+        <div className="space-y-4">
+          <div className="text-sm text-slate-600"><b>{mode?.s.name}</b> • Class {mode?.s.cls} • GRN-{mode?.s.grn}</div>
+          <Field label="Login email">{mode?.kind === 'create' ? <input className="input" value={fe} onChange={(e) => setFe(e.target.value)} /> : <input className="input" disabled value={mode?.c.email} />}</Field>
+          <Field label={mode?.kind === 'create' ? 'Password' : 'New password'} hint="Minimum 6 characters. You can type your own or keep the generated one."><div className="flex gap-2"><input className="input font-mono" value={fp} onChange={(e) => setFp(e.target.value)} /><button type="button" className="btn-soft" onClick={() => setFp(rnd())}>Generate</button></div></Field>
+          {er && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{er}</div>}
+        </div>
+      </Modal>
       <div className="p-5"><SearchBox value={q} onChange={setQ} placeholder="Search student, class, GRN or email…" className="max-w-sm" /></div>
       <TableWrap><THead cols={['Student', 'Class', 'Login email', 'Password', '']} /><tbody>{rows.map((s) => { const c = cred[s.id]; return (
         <tr key={s.id} className="border-b border-slate-100">
@@ -30,7 +51,7 @@ function StudentLogins() {
           <td className="td"><Badge tone="blue">{s.cls}</Badge></td>
           <td className="td font-mono text-xs">{c ? <span className="flex items-center gap-1">{c.email}<button onClick={() => copy(c.email)} className="rounded p-1 text-slate-400 hover:text-brand"><Copy size={13} /></button></span> : <span className="text-slate-300">No login yet</span>}</td>
           <td className="td font-mono text-xs">{c ? <span className="flex items-center gap-1">{show[s.id] ? c.password : '••••••••'}<button onClick={() => setShow({ ...show, [s.id]: !show[s.id] })} className="rounded p-1 text-slate-400 hover:text-brand">{show[s.id] ? <EyeOff size={13} /> : <Eye size={13} />}</button><button onClick={() => copy(c.password)} className="rounded p-1 text-slate-400 hover:text-brand"><Copy size={13} /></button></span> : null}</td>
-          <td className="td">{!c && <button className="btn-soft !py-1.5" disabled={busy === s.id} onClick={() => make(s)}><KeyRound size={13} />{busy === s.id ? 'Creating…' : 'Create login'}</button>}</td>
+          <td className="td">{c ? <button className="btn-soft !py-1.5" onClick={() => openChange(s, c)}><KeyRound size={13} />Change password</button> : <button className="btn-soft !py-1.5" onClick={() => openCreate(s)}><KeyRound size={13} />Create login</button>}</td>
         </tr>) })}</tbody></TableWrap>
       {!rows.length && <Empty text="No students yet." />}
     </Section>
