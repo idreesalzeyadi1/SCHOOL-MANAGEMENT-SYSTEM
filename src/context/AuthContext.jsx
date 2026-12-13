@@ -34,6 +34,7 @@ export function AuthProvider({ children }) {
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
     if (error) throw new Error(error.message)
   }
+  const refresh = async () => { const { data } = await supabase.auth.getSession(); setUser(await loadProfile(data.session)) }
   const logout = async () => { await supabase.auth.signOut(); setUser(null) }
-  return <Ctx.Provider value={{ user, loading, login, logout, ready: supabaseReady }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ user, loading, login, logout, refresh, ready: supabaseReady }}>{children}</Ctx.Provider>
 }

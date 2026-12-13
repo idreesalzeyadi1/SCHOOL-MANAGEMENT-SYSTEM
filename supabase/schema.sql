@@ -142,3 +142,14 @@ alter table public.credentials enable row level security;
 drop policy if exists credentials_admin on public.credentials;
 create policy credentials_admin on public.credentials for all using (public.my_role() in ('super','admin')) with check (public.my_role() in ('super','admin'));
 grant select, insert, update, delete on public.credentials to authenticated;
+
+
+-- ---------- let every signed-in user edit ONLY their own name / phone / address (never their role) ----------
+create or replace function public.update_my_profile(p_name text, p_phone text, p_address text)
+returns void language sql security definer set search_path = public as $$
+  update public.profiles
+     set name = coalesce(nullif(trim(p_name), ''), name), phone = p_phone, address = p_address,
+         email = coalesce((select email from auth.users where id = auth.uid()), email)
+   where id = auth.uid();
+$$;
+grant execute on function public.update_my_profile(text, text, text) to authenticated;
