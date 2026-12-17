@@ -11,8 +11,8 @@ import { useState } from 'react'
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 function useMe() { const { user } = useAuth(); const { db } = useData(); return db.students.find((s) => s.id === user.studentId) }
 const myMarks = (db, me) => db.markRows.filter((m) => m.studentId === me.id && m.submitted)
-const resultRows = (db, me) => myMarks(db, me).map((m) => ({ subject: m.subject, obtained: m.value })).sort((a, b) => a.subject.localeCompare(b.subject))
-const totalsOf = (rows) => { const sum = rows.reduce((a, r) => a + r.obtained, 0); const max = rows.length * 100; return { sum, max, pct: max ? (sum / max) * 100 : 0 } }
+const resultRows = (db, me) => myMarks(db, me).map((m) => { const total = m.total || 100; return { subject: m.subject + (m.exam && m.exam !== 'mid' ? ` (${m.exam})` : ''), obtained: m.value, total, pct: (m.value / total) * 100 } }).sort((a, b) => a.subject.localeCompare(b.subject))
+const totalsOf = (rows) => { const sum = rows.reduce((a, r) => a + r.obtained, 0); const max = rows.reduce((a, r) => a + r.total, 0); return { sum, max, pct: max ? (sum / max) * 100 : 0 } }
 const mins = (s) => +s.split(':')[0] * 60 + +s.split(':')[1]
 function periodsOf(rows) { const m = {}; rows.forEach((r) => (m[r.period + '|' + r.start + '|' + r.end] = { period: r.period, start: r.start, end: r.end })); return Object.values(m).sort((a, b) => mins(a.start) - mins(b.start)) }
 
@@ -45,7 +45,7 @@ function Dashboard() {
             <Link to="timetable" className="mt-4 block border-t border-slate-100 pt-3 text-sm font-semibold text-brand">View Full Weekly Timetable →</Link>
           </Section>
           <Section title="Recent Results" subtitle={school.exam} pad={false}>
-            {rows.length ? <><TableWrap><THead cols={['Subject', 'Max', 'Marks', 'Grade']} /><tbody>{rows.map((r) => <tr key={r.subject} className="border-b border-slate-100"><td className="td font-semibold">• {r.subject}</td><td className="td">100</td><td className="td font-bold">{r.obtained}</td><td className="td"><Badge tone={gradeTone(gradeOf(r.obtained))}>{gradeOf(r.obtained)}</Badge></td></tr>)}</tbody></TableWrap>
+            {rows.length ? <><TableWrap><THead cols={['Subject', 'Max', 'Marks', 'Grade']} /><tbody>{rows.map((r) => <tr key={r.subject} className="border-b border-slate-100"><td className="td font-semibold">• {r.subject}</td><td className="td">{r.total}</td><td className="td font-bold">{r.obtained}</td><td className="td"><Badge tone={gradeTone(gradeOf(r.pct))}>{gradeOf(r.pct)}</Badge></td></tr>)}</tbody></TableWrap>
               <div className="m-4 flex flex-wrap items-center gap-6 rounded-xl bg-blue-50/70 p-4"><div><div className="label">Grand Total</div><b className="text-2xl">{t.sum}</b><span className="text-slate-500"> / {t.max}</span></div><div><div className="label">Aggregate</div><b className="text-2xl text-brand">{t.pct.toFixed(1)}%</b></div><div><div className="label">Overall Grade</div><b className="text-2xl">{gradeOf(t.pct)}</b></div><Link to="results" className="btn-primary ml-auto">View Full Report Card →</Link></div></> : <Empty text="Results will appear here once your teachers publish them." />}
           </Section>
         </div>
@@ -120,7 +120,7 @@ function Exams() {
 function Results() {
   const me = useMe(); const { db } = useData()
   if (!me) return <Unlinked />
-  const rows = resultRows(db, me); const t = totalsOf(rows); const passed = rows.length && rows.every((r) => r.obtained >= school.passMark)
+  const rows = resultRows(db, me); const t = totalsOf(rows); const passed = rows.length && rows.every((r) => r.pct >= school.passMark)
   return (
     <>
       <PageHeader serif={false} eyebrow="Examination" title="Academic Results & Progress Reports" subtitle={`${school.exam} • ${me.name} • Class ${me.cls} • GRN-${me.grn} • Roll #${me.roll}`} actions={<button className="btn-primary" onClick={() => window.print()}><Printer size={15} />Print Grade Sheet</button>} />
@@ -131,11 +131,11 @@ function Results() {
           <Stat label="Result Status" value={<Badge tone={passed ? 'green' : 'red'} className="!text-base"><ShieldCheck size={15} />{passed ? 'PASSED' : 'NOT PASSED'}</Badge>} icon={Award} tone={passed ? 'green' : 'red'} sub={`Pass mark per subject: ${school.passMark}`} />
         </div>
         <Section className="mt-5" title="Statement of Marks" subtitle={school.exam} pad={false}>
-          <TableWrap><THead cols={['Subject', 'Max', 'Pass', 'Obtained', 'Percentage', 'Grade']} /><tbody>{rows.map((r) => <tr key={r.subject} className="border-b border-slate-100"><td className="td font-semibold">{r.subject}</td><td className="td text-lg">100</td><td className="td text-lg text-slate-500">{school.passMark}</td><td className="td text-xl font-bold text-brand">{r.obtained}</td><td className="td text-lg">{r.obtained.toFixed(1)}%</td><td className="td"><Badge tone={gradeTone(gradeOf(r.obtained))}>{gradeOf(r.obtained)}</Badge></td></tr>)}
-            <tr className="bg-blue-50/80 font-bold"><td className="td">Σ Total</td><td className="td text-lg">{t.max}</td><td className="td text-lg text-slate-500">{school.passMark * rows.length}</td><td className="td text-xl text-brand">{t.sum}</td><td className="td text-lg">{t.pct.toFixed(1)}%</td><td className="td"><Badge tone="green">{gradeOf(t.pct)}</Badge></td></tr></tbody></TableWrap>
+          <TableWrap><THead cols={['Subject', 'Max', 'Pass', 'Obtained', 'Percentage', 'Grade']} /><tbody>{rows.map((r) => <tr key={r.subject} className="border-b border-slate-100"><td className="td font-semibold">{r.subject}</td><td className="td text-lg">{r.total}</td><td className="td text-lg text-slate-500">{Math.round((r.total * school.passMark) / 100)}</td><td className="td text-xl font-bold text-brand">{r.obtained}</td><td className="td text-lg">{r.pct.toFixed(1)}%</td><td className="td"><Badge tone={gradeTone(gradeOf(r.pct))}>{gradeOf(r.pct)}</Badge></td></tr>)}
+            <tr className="bg-blue-50/80 font-bold"><td className="td">Σ Total</td><td className="td text-lg">{t.max}</td><td className="td text-lg text-slate-500">{rows.reduce((a, r) => a + Math.round((r.total * school.passMark) / 100), 0)}</td><td className="td text-xl text-brand">{t.sum}</td><td className="td text-lg">{t.pct.toFixed(1)}%</td><td className="td"><Badge tone="green">{gradeOf(t.pct)}</Badge></td></tr></tbody></TableWrap>
         </Section>
         <div className="mt-5 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
-          <Section title="Subject-Wise Performance" subtitle="Score vs pass mark">{rows.map((r) => <div key={r.subject} className="mb-4"><div className="mb-1 flex justify-between text-xs"><span>{r.subject}</span><b className="text-brand">{r.obtained}%</b></div><div className="relative h-2.5 rounded-full bg-blue-100"><div className="absolute h-full rounded-full bg-brand" style={{ width: r.obtained + '%' }} /><div className="absolute top-[-3px] h-4 w-0.5 bg-slate-500" style={{ left: school.passMark + '%' }} /></div></div>)}</Section>
+          <Section title="Subject-Wise Performance" subtitle="Score vs pass mark">{rows.map((r) => <div key={r.subject} className="mb-4"><div className="mb-1 flex justify-between text-xs"><span>{r.subject}</span><b className="text-brand">{r.pct.toFixed(0)}%</b></div><div className="relative h-2.5 rounded-full bg-blue-100"><div className="absolute h-full rounded-full bg-brand" style={{ width: r.pct + '%' }} /><div className="absolute top-[-3px] h-4 w-0.5 bg-slate-500" style={{ left: school.passMark + '%' }} /></div></div>)}</Section>
           <Section title="Grading Scale">{[['A+', '90% – 100%'], ['A', '80% – 89%'], ['B+', '70% – 79%'], ['B', '60% – 69%'], ['C', '50% – 59%'], ['D', '40% – 49%'], ['F', 'Below 40%']].map(([a, b]) => <div key={a} className="mb-2 flex items-center gap-3 rounded-lg bg-blue-50/60 p-2.5"><Badge tone={gradeTone(a)} className="w-10 justify-center">{a}</Badge><b className="flex-1 text-sm">{b}</b></div>)}</Section></div></>}
     </>
   )

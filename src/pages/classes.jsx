@@ -18,6 +18,11 @@ export default function ClassesPage() {
   const known = new Set(classes.map((c) => c.name.toLowerCase()))
   const strength = (n) => db.students.filter((s) => s.cls === n).length
   const teacherOf = (n) => db.profiles.find((p) => (p.class_teacher_of || []).includes(n))?.name
+  const [subIn, setSubIn] = useState({})
+  const subjectsOfGrade = (g) => classes.find((c) => c.grade === g && (c.subjects || []).length)?.subjects || []
+  const setSubjects = (g, arr) => classes.filter((c) => c.grade === g).forEach((c) => patch('classes', c.id, { subjects: arr }))
+  const addSubject = (g) => { const v = (subIn[g] || '').trim(); if (!v) return; const cur = subjectsOfGrade(g); if (cur.some((x) => same(x, v))) return toast('Already added'); setSubjects(g, [...cur, v]); setSubIn({ ...subIn, [g]: '' }) }
+  const subjectNames = [...new Set([...db.subjects.map((s) => s.name), ...classes.flatMap((c) => c.subjects || [])].filter(Boolean))]
   const stray = [...new Set(db.students.map((s) => s.cls).filter((c) => c && !known.has(String(c).toLowerCase())))]
 
   const open = (m, init = {}) => { setF({ grade: '', sections: '', section: '', ...init }); setModal(m) }
@@ -28,13 +33,13 @@ export default function ClassesPage() {
     const secs = [...new Set(f.sections.split(',').map((x) => x.trim().toUpperCase()).filter(Boolean))]
     const names = (secs.length ? secs : ['']).map((s) => nameOf(g, s))
     const dup = names.filter(exists); if (dup.length) return toast('Already exists: ' + dup.join(', '))
-    names.forEach((n, i) => add('classes', { name: n, grade: g, section: (secs.length ? secs : [''])[i] }))
+    names.forEach((n, i) => add('classes', { name: n, grade: g, section: (secs.length ? secs : [''])[i], subjects: subjectsOfGrade(g) }))
     toast(`${names.length} section(s) added to ${g}`); setModal(null)
   }
   const saveSection = () => {
     const s = f.section.trim().toUpperCase(); if (!s) return toast('Section is required')
     const n = nameOf(modal.grade, s); if (exists(n)) return toast(n + ' already exists')
-    add('classes', { name: n, grade: modal.grade, section: s }); toast(n + ' added'); setModal(null)
+    add('classes', { name: n, grade: modal.grade, section: s, subjects: subjectsOfGrade(modal.grade) }); toast(n + ' added'); setModal(null)
   }
   const saveEdit = () => {
     const c = modal.c; const g = f.grade.trim(); const s = f.section.trim().toUpperCase(); if (!g) return toast('Class name is required')
@@ -77,9 +82,15 @@ export default function ClassesPage() {
                 <div><div className="font-semibold">{c.name}{c.section ? <span className="ml-2 text-xs font-normal text-slate-400">Section {c.section}</span> : null}</div><div className="text-xs text-slate-500">{strength(c.name)} students • Class teacher: {teacherOf(c.name) || '—'}</div></div>
                 <div className="flex gap-1"><button className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-brand" title="Edit" onClick={() => open({ kind: 'edit', c }, { grade: c.grade, section: c.section })}><Pencil size={15} /></button><button className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" title="Delete" onClick={() => del(c)}><Trash2 size={15} /></button></div>
               </div>))}</div>
+            <div className="mt-4 border-t border-slate-100 pt-3">
+              <div className="label mb-2">Subjects of Class {g} (same for all sections)</div>
+              <div className="mb-2 flex flex-wrap gap-1.5">{subjectsOfGrade(g).map((s) => <span key={s} className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-brand">{s}<button className="text-slate-400 hover:text-red-600" onClick={() => setSubjects(g, subjectsOfGrade(g).filter((x) => x !== s))}>×</button></span>)}{!subjectsOfGrade(g).length && <span className="text-xs text-slate-400">No subjects yet</span>}</div>
+              <div className="flex gap-2"><input className="input !py-1.5" list="subject-opts" placeholder="Add subject…" value={subIn[g] || ''} onChange={(e) => setSubIn({ ...subIn, [g]: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && addSubject(g)} /><button className="btn-soft !py-1.5" onClick={() => addSubject(g)}>Add</button></div>
+            </div>
           </div>)
       })}</div> : <Section><Empty text="No classes yet. Click “Add class” — for example class 10 with sections A, B." /></Section>}
 
+      <datalist id="subject-opts">{subjectNames.map((s) => <option key={s} value={s} />)}</datalist>
       <Modal open={!!modal} onClose={() => setModal(null)} title={modal?.kind === 'class' ? 'Add class' : modal?.kind === 'section' ? `Add section to Class ${modal.grade}` : 'Edit class / section'}
         footer={<><button className="btn-soft" onClick={() => setModal(null)}>Cancel</button><button className="btn-primary" onClick={modal?.kind === 'class' ? saveClass : modal?.kind === 'section' ? saveSection : saveEdit}>Save</button></>}>
         <div className="space-y-4">

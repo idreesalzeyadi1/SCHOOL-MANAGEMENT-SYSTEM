@@ -7,7 +7,7 @@ import { GraduationCap } from 'lucide-react'
 
 export const Logo = ({ size = 40 }) => school.logo
   ? <img src={school.logo} alt={school.name} style={{ width: size, height: size }} className="rounded-xl bg-white object-contain" />
-  : <span style={{ width: size, height: size }} className="flex items-center justify-center rounded-xl bg-brand text-white"><GraduationCap size={size * 0.5} /></span>
+  : <span style={{ width: size, height: size }} className="flex items-center justify-center rounded-xl bg-accent text-[#3a2500] shadow-glow"><GraduationCap size={size * 0.5} /></span>
 
 const tones = {
   green: 'bg-emerald-50 text-emerald-700 border-emerald-100',
@@ -24,15 +24,15 @@ export const Badge = ({ tone = 'slate', children, dot, className }) => (
 )
 
 export const Avatar = ({ name, size = 36, tone = 'blue' }) => (
-  <span style={{ width: size, height: size, fontSize: size * 0.36 }} className={cn('inline-flex shrink-0 items-center justify-center rounded-full font-bold', tone === 'red' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-800')}>{initials(name)}</span>
+  <span style={{ width: size, height: size, fontSize: size * 0.36 }} className={cn('inline-flex shrink-0 items-center justify-center rounded-full font-bold', tone === 'red' ? 'bg-red-100 text-red-700' : 'bg-accent-soft text-[#8a5300] ring-1 ring-accent/40')}>{initials(name)}</span>
 )
 
 export function PageHeader({ eyebrow, title, subtitle, actions, serif = true }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        {eyebrow && <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-brand">{eyebrow}</div>}
-        <h1 className={cn('text-3xl font-bold leading-tight text-slate-900', serif ? 'font-serif' : 'tracking-tight')}>{title}</h1>
+      <div className="border-l-4 border-accent pl-4">
+        {eyebrow && <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-brand">{eyebrow}</div>}
+        <h1 className={cn('text-3xl font-extrabold leading-tight text-forest-900', serif ? 'font-serif' : 'tracking-tight')}>{title}</h1>
         {subtitle && <p className="mt-1 max-w-2xl text-sm text-slate-500">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -41,13 +41,13 @@ export function PageHeader({ eyebrow, title, subtitle, actions, serif = true }) 
 }
 
 export const Stat = ({ label, value, sub, icon: Icon, tone = 'blue', badge, serif }) => (
-  <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="card p-5">
+  <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={cn('card relative overflow-hidden p-5 before:absolute before:inset-x-0 before:top-0 before:h-1', tone === 'red' ? 'before:bg-red-500' : tone === 'green' ? 'before:bg-brand' : 'before:bg-accent')}>
     <div className="flex items-start justify-between">
       <span className="label">{label}</span>
-      {Icon && <span className={cn('flex h-8 w-8 items-center justify-center rounded-lg', tone === 'red' ? 'bg-red-50 text-red-600' : tone === 'green' ? 'bg-emerald-50 text-emerald-600' : 'bg-brand-soft text-brand')}><Icon size={16} /></span>}
+      {Icon && <span className={cn('flex h-8 w-8 items-center justify-center rounded-lg', tone === 'red' ? 'bg-red-50 text-red-600' : tone === 'green' ? 'bg-emerald-50 text-emerald-600' : 'bg-accent-soft text-accent-dark')}><Icon size={16} /></span>}
     </div>
     <div className="mt-3 flex items-baseline gap-2">
-      <span className={cn('text-3xl font-bold text-slate-900', serif && 'font-serif')}>{value}</span>
+      <span className={cn('text-3xl font-extrabold', tone === 'red' ? 'text-red-600' : tone === 'green' ? 'text-brand' : 'text-forest-900', serif && 'font-serif')}>{value}</span>
       {badge && <Badge tone="blue">{badge}</Badge>}
     </div>
     {sub && <div className="mt-2 border-t border-slate-100 pt-2 text-xs text-slate-500">{sub}</div>}
@@ -58,7 +58,7 @@ export const Section = ({ title, subtitle, right, children, className, pad = tru
   <section className={cn('card', className)}>
     {(title || right) && (
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
-        <div><h2 className="font-serif text-lg font-bold text-slate-900">{title}</h2>{subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}</div>
+        <div><h2 className="text-lg font-bold text-forest-900">{title}</h2>{subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}</div>
         {right}
       </div>
     )}
@@ -87,11 +87,11 @@ export const Field = ({ label, required, children, hint }) => (
 )
 
 export const Tabs = ({ tabs, value, onChange }) => (
-  <div className="inline-flex flex-wrap gap-1 rounded-xl bg-blue-50/70 p-1">
+  <div className="inline-flex flex-wrap gap-1 rounded-xl bg-emerald-50 p-1">
     {tabs.map((t) => {
       const v = t.value ?? t
       return (
-        <button key={v} onClick={() => onChange(v)} className={cn('rounded-lg px-3.5 py-1.5 text-sm font-semibold transition', value === v ? 'bg-white text-brand shadow-sm' : 'text-slate-500 hover:text-slate-800')}>
+        <button key={v} onClick={() => onChange(v)} className={cn('rounded-lg px-3.5 py-1.5 text-sm font-semibold transition', value === v ? 'bg-brand text-white shadow-sm' : 'text-slate-500 hover:text-slate-800')}>
           {t.label ?? t}{t.count != null && <span className="ml-1.5 rounded-full bg-slate-200/70 px-1.5 text-[11px]">{t.count}</span>}
         </button>
       )
@@ -101,7 +101,7 @@ export const Tabs = ({ tabs, value, onChange }) => (
 
 export const Progress = ({ value, tone = 'blue', className }) => (
   <div className={cn('h-2 w-full overflow-hidden rounded-full bg-blue-100', className)}>
-    <div className={cn('h-full rounded-full transition-all', tone === 'green' ? 'bg-emerald-600' : tone === 'red' ? 'bg-red-600' : 'bg-brand')} style={{ width: Math.min(100, Math.max(0, value)) + '%' }} />
+    <div className={cn('h-full rounded-full transition-all', tone === 'green' ? 'bg-emerald-600' : tone === 'red' ? 'bg-red-600' : 'bg-gradient-to-r from-brand to-accent')} style={{ width: Math.min(100, Math.max(0, value)) + '%' }} />
   </div>
 )
 

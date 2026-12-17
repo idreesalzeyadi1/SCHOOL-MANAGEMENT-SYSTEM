@@ -3,7 +3,7 @@ import { UserPlus, Pencil, Eye, EyeOff, Copy, KeyRound } from 'lucide-react'
 import { useData } from '../context/DataContext'
 import { useAuth } from '../context/AuthContext'
 import { Badge, Empty, Field, Modal, PageHeader, Section, TableWrap, THead, SearchBox, useToast } from '../components/ui'
-import { PERMS, effectivePerms } from '../lib/perms'
+import { PERMS, effectivePerms, assignmentsOf } from '../lib/perms'
 import { cn } from '../lib/utils'
 import { school } from '../config'
 
@@ -58,7 +58,25 @@ function StudentLogins() {
   )
 }
 
-const blank = { name: '', email: '', password: '', role: 'teacher', title: '', phone: '', cnic: '', address: '', subjects: '', classes: [], classTeacherOf: [], permissions: {} }
+function Allocation({ value, onChange, defs, allSubjects, classOpts }) {
+  const [c, setC] = useState(''); const [s, setS] = useState('')
+  const subs = (defs.find((x) => x.name === c)?.subjects || []).length ? defs.find((x) => x.name === c).subjects : allSubjects
+  const has = (cls, subject) => value.some((a) => a.cls === cls && a.subject === subject)
+  const add = (list) => { const add = list.filter((x) => !has(c, x)).map((x) => ({ cls: c, subject: x })); if (add.length) onChange([...value, ...add]) }
+  return (
+    <Field label="Classes & subjects allotted" hint="The teacher can enter marks ONLY for these class + subject pairs.">
+      <div className="mb-2 flex flex-wrap gap-2">{value.map((a) => <span key={a.cls + a.subject} className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-brand">{a.cls} • {a.subject}<button type="button" className="text-slate-400 hover:text-red-600" onClick={() => onChange(value.filter((x) => x !== a))}>×</button></span>)}{!value.length && <span className="text-xs text-slate-400">Nothing allotted yet</span>}</div>
+      <div className="flex flex-wrap gap-2">
+        <select className="input !w-auto" value={c} onChange={(e) => { setC(e.target.value); setS('') }}><option value="">Class…</option>{classOpts.map((x) => <option key={x}>{x}</option>)}</select>
+        <select className="input !w-auto" disabled={!c} value={s} onChange={(e) => setS(e.target.value)}><option value="">Subject…</option>{subs.map((x) => <option key={x}>{x}</option>)}</select>
+        <button type="button" className="btn-soft" disabled={!c || !s} onClick={() => { add([s]); setS('') }}>Add</button>
+        <button type="button" className="btn-soft" disabled={!c} onClick={() => add(subs)}>Add all subjects of class</button>
+      </div>
+    </Field>
+  )
+}
+
+const blank = { name: '', email: '', password: '', role: 'teacher', title: '', phone: '', cnic: '', address: '', assignments: [], classTeacherOf: [], permissions: {} }
 
 // Shared by Super Admin and Principal. Principal cannot create / edit Super Admins.
 export default function UsersPage() {
@@ -76,7 +94,7 @@ export default function UsersPage() {
   const openNew = () => { setF({ ...blank, permissions: effectivePerms({ role: 'teacher', permissions: {} }) }); setErr(''); setModal('new') }
   const openEdit = (p) => {
     const st = staffOf(p)
-    setF({ ...blank, id: p.id, email: p.email, name: p.name || '', role: p.role, title: p.title || '', phone: p.phone || '', cnic: p.cnic || '', address: p.address || '', subjects: st?.subject || '', classes: st?.classes || [], classTeacherOf: p.class_teacher_of || [], permissions: effectivePerms(p), teacher_id: p.teacher_id })
+    setF({ ...blank, id: p.id, email: p.email, name: p.name || '', role: p.role, title: p.title || '', phone: p.phone || '', cnic: p.cnic || '', address: p.address || '', assignments: assignmentsOf(st), classTeacherOf: p.class_teacher_of || [], permissions: effectivePerms(p), teacher_id: p.teacher_id })
     setErr(''); setModal(p)
   }
   const setRole = (role) => setF((x) => ({ ...x, role, permissions: effectivePerms({ role, permissions: {} }) }))
@@ -92,7 +110,7 @@ export default function UsersPage() {
         await createUser(f); toast('User created')
       } else {
         await setProfile(f.id, { name: f.name, title: f.title || null, phone: f.phone || null, cnic: f.cnic || null, address: f.address || null, role: f.role, class_teacher_of: isTeacher ? f.classTeacherOf : [], permissions: f.permissions })
-        if (isTeacher && f.teacher_id) patch('staff', f.teacher_id, { name: f.name, subject: f.subjects, classes: f.classes, phone: f.phone })
+        if (isTeacher && f.teacher_id) patch('staff', f.teacher_id, { name: f.name, phone: f.phone, assignments: f.assignments, classes: [...new Set(f.assignments.map((a) => a.cls))], subject: [...new Set(f.assignments.map((a) => a.subject))].join(', ') })
         toast('Saved')
       }
       setModal(null)
@@ -116,9 +134,8 @@ export default function UsersPage() {
           </div>
           {isTeacher && (
             <div className="space-y-4 rounded-xl bg-slate-50 p-4">
-              <Field label="Subjects taught (comma separated)"><input className="input" placeholder="e.g. Computer Science, Math" value={f.subjects} onChange={(e) => setF({ ...f, subjects: e.target.value })} /></Field>
-              <Field label="Classes they teach" hint="They can mark attendance / marks for these classes, for their own subjects."><ChipPick options={classOpts} value={f.classes} onChange={(v) => setF({ ...f, classes: v })} empty="No classes yet — add students or classes first." /></Field>
-              <Field label="Class teacher of" hint="As class teacher they get attendance and marks of ALL subjects in that class."><ChipPick options={classOpts} value={f.classTeacherOf} onChange={(v) => setF({ ...f, classTeacherOf: v })} empty="No classes yet." /></Field>
+              <Allocation value={f.assignments} onChange={(v) => setF({ ...f, assignments: v })} defs={db.classes} allSubjects={db.subjects.map((s) => s.name)} classOpts={classOpts} />
+              <Field label="Class teacher of" hint="As class teacher they take that class's attendance. Marks only for the subjects allotted above."><ChipPick options={classOpts} value={f.classTeacherOf} onChange={(v) => setF({ ...f, classTeacherOf: v })} empty="No classes yet." /></Field>
             </div>
           )}
           {f.role === 'student' && modal && modal !== 'new' && (

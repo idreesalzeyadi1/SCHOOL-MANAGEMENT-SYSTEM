@@ -8,7 +8,7 @@ export function printReceipt({ rec, student, voucher }) {
   w.document.write(`<html><head><title>${rec.id}</title><style>
   body{font-family:Inter,Arial,sans-serif;padding:32px;color:#0f172a} h2{margin:0;text-align:center;letter-spacing:.5px}
   .s{text-align:center;color:#64748b;font-size:12px;margin-bottom:18px} table{width:100%;border-collapse:collapse;margin:14px 0}
-  td{padding:7px 4px;border-bottom:1px solid #e2e8f0;font-size:13px} .tot{font-weight:700;font-size:16px;color:#1d4ed8}
+  td{padding:7px 4px;border-bottom:1px solid #e2e8f0;font-size:13px} .tot{font-weight:700;font-size:16px;color:#12804f}
   .paid{display:inline-block;border:2px solid #047857;color:#047857;padding:4px 12px;border-radius:8px;font-weight:700;margin-top:10px}
   </style></head><body>
   <h2>${school.name.toUpperCase()}</h2><div class="s">Accounts & Bursar Office${school.city ? ' • ' + school.city : ''}</div>
@@ -65,6 +65,36 @@ export function printFeeReport({ sections, filterLabel, periodLabel }) {
   .n{text-align:right} .m{color:#64748b;font-size:10.5px} thead{display:table-header-group} tr{page-break-inside:avoid}
   .b{display:inline-block;padding:2px 8px;border-radius:99px;font-weight:700;font-size:10.5px;border:1px solid} .paid{color:#047857;border-color:#047857} .unpaid{color:#b91c1c;border-color:#b91c1c} .partial{color:#b45309;border-color:#b45309} .none{color:#64748b;border-color:#94a3b8}
   .sig{display:flex;justify-content:space-between;margin-top:42px;color:#475569} .sig span{border-top:1px solid #94a3b8;padding-top:4px;min-width:180px;text-align:center}
+  </style></head><body>${pages}<script>window.onload=()=>window.print()</script></body></html>`)
+  w.document.close()
+}
+
+// Report cards. cards: [{ student, exam, rows:[{subject,total,obtained,pct,grade}], sum, max, pct, grade, passed, attendance }]
+export function printReportCards(cards, passMark) {
+  const w = window.open('', '_blank', 'width=900,height=1000')
+  if (!w) return
+  const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
+  const pages = cards.map((c) => `
+  <section>
+    <div class="top"><h2>${esc(school.name.toUpperCase())}</h2><div class="s">${esc(school.tagline || '')}${school.city ? ' • ' + esc(school.city) : ''}</div><div class="t">REPORT CARD — ${esc(c.exam)}</div></div>
+    <table class="info"><tr><td><b>Student:</b> ${esc(c.student.name)}</td><td><b>Class:</b> ${esc(c.student.cls)}</td><td><b>Roll No:</b> ${esc(c.student.roll)}</td></tr>
+    <tr><td><b>GRN:</b> ${esc(c.student.grn)}</td><td><b>Guardian:</b> ${esc(c.student.father || '—')}</td><td><b>Session:</b> ${esc(school.session)}</td></tr></table>
+    <table class="m"><thead><tr><th>#</th><th>Subject</th><th class="n">Total</th><th class="n">Obtained</th><th class="n">%</th><th>Grade</th></tr></thead><tbody>
+    ${c.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.subject)}</td><td class="n">${r.total}</td><td class="n"><b>${r.obtained}</b></td><td class="n">${r.pct.toFixed(1)}</td><td>${r.grade}</td></tr>`).join('')}
+    <tr class="tt"><td></td><td>Grand Total</td><td class="n">${c.max}</td><td class="n">${c.sum}</td><td class="n">${c.pct.toFixed(1)}</td><td>${c.grade}</td></tr></tbody></table>
+    <table class="sum"><tr><td>Percentage<br><b>${c.pct.toFixed(1)}%</b></td><td>Overall Grade<br><b>${c.grade}</b></td><td>Attendance<br><b>${c.attendance == null ? '—' : Math.round(c.attendance) + '%'}</b></td><td>Result<br><b class="${c.passed ? 'ok' : 'bad'}">${c.passed ? 'PASS' : 'FAIL'}</b></td></tr></table>
+    <div class="note">Pass mark: ${passMark}% in every subject. Grading: A+ ≥ 90, A ≥ 80, B+ ≥ 70, B ≥ 60, C ≥ 50, D ≥ 40, F below 40.</div>
+    <div class="sig"><span>Class Teacher</span><span>Principal</span><span>Parent / Guardian</span></div>
+  </section>`).join('')
+  w.document.write(`<html><head><title>Report Cards</title><style>
+  @page{size:A4;margin:14mm} body{font-family:Inter,Arial,sans-serif;color:#0f172a;margin:0;font-size:13px}
+  section{page-break-after:always;border:2px solid #0a4636;border-radius:10px;padding:22px;min-height:240mm;box-sizing:border-box} section:last-child{page-break-after:auto}
+  .top{text-align:center;border-bottom:3px solid #f5a524;padding-bottom:10px;margin-bottom:14px} h2{margin:0;font-size:22px;color:#0a4636;letter-spacing:.5px} .s{color:#64748b;font-size:12px;margin:2px 0 8px} .t{display:inline-block;background:#0a4636;color:#fff;padding:5px 16px;border-radius:99px;font-weight:700;font-size:12px;letter-spacing:.5px}
+  table{width:100%;border-collapse:collapse} .info td{padding:5px 4px;font-size:12.5px}
+  .m{margin-top:10px} .m th{background:#e3f4ea;border:1px solid #b7d3c6;padding:7px;text-align:left;font-size:12px} .m td{border:1px solid #d6e6dd;padding:7px}
+  .n{text-align:right} .tt td{background:#f2f6f3;font-weight:700}
+  .sum{margin:16px 0} .sum td{border:1px solid #b7d3c6;padding:9px;text-align:center;color:#475569;font-size:11.5px} .sum b{font-size:17px;color:#0f172a} .ok{color:#047857!important} .bad{color:#b91c1c!important}
+  .note{font-size:11px;color:#64748b} .sig{display:flex;justify-content:space-between;margin-top:70px} .sig span{border-top:1px solid #94a3b8;padding-top:4px;min-width:150px;text-align:center;color:#475569;font-size:12px}
   </style></head><body>${pages}<script>window.onload=()=>window.print()</script></body></html>`)
   w.document.close()
 }

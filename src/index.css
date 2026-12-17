@@ -6,17 +6,19 @@
 html, body, #root { height: 100%; }
 body { @apply bg-paper text-slate-900 font-sans antialiased; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+::-webkit-scrollbar-thumb { background: #b7d3c6; border-radius: 8px; }
 
 @layer components {
-  .card { @apply bg-white rounded-xl border border-slate-200 shadow-card; }
+  .card { @apply bg-white rounded-2xl border border-emerald-900/10 shadow-card; }
   .label { @apply text-[11px] font-semibold uppercase tracking-wider text-slate-500; }
   .input { @apply w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20; }
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed; }
   .btn-primary { @apply btn bg-brand text-white hover:bg-brand-dark shadow-sm; }
-  .btn-soft { @apply btn bg-white border border-slate-200 text-slate-700 hover:bg-slate-50; }
+  .btn-accent { @apply btn bg-accent text-[#3a2500] hover:bg-accent-dark shadow-glow; }
+  .btn-soft { @apply btn bg-white border border-slate-200 text-slate-700 hover:border-brand/40 hover:bg-brand-soft/60 hover:text-brand-dark; }
   .btn-tint { @apply btn bg-brand-soft text-brand hover:bg-blue-100; }
   .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
-  .th { @apply px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 whitespace-nowrap; }
+  .th { @apply px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-forest-800 whitespace-nowrap; }
   .td { @apply px-4 py-3 text-sm align-middle; }
+  tbody tr { @apply transition-colors hover:bg-emerald-50/50; }
 }

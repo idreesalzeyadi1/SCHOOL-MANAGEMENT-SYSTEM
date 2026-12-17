@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext'
 import { Avatar, Badge, Empty, Field, Modal, PageHeader, Pager, Progress, SearchBox, Section, Stat, Tabs, TableWrap, THead, useToast } from '../components/ui'
 import { ProfilePage } from './shared'
 import ClassFees from './classfees'
+import BulkVouchers from './bulkvouchers'
 import { daysBetween, fmtDate, fmtTime, money, today, voucherStatus, cn } from '../lib/utils'
 import { printReceipt } from '../lib/print'
 import { school } from '../config'
@@ -265,5 +266,5 @@ function Reports() {
 }
 
 export default function Accountant() {
-  return (<><Route index element={<Dashboard />} /><Route path="student-fees" element={<StudentFees />} /><Route path="fee-collection" element={<FeeCollection />} /><Route path="class-fees" element={<ClassFees />} /><Route path="vouchers" element={<Vouchers />} /><Route path="receipts" element={<Receipts />} /><Route path="dues" element={<Dues />} /><Route path="reports" element={<Reports />} /><Route path="profile" element={<ProfilePage />} /></>)
+  return (<><Route index element={<Dashboard />} /><Route path="student-fees" element={<StudentFees />} /><Route path="fee-collection" element={<FeeCollection />} /><Route path="class-fees" element={<ClassFees />} /><Route path="generate" element={<BulkVouchers />} /><Route path="vouchers" element={<Vouchers />} /><Route path="receipts" element={<Receipts />} /><Route path="dues" element={<Dues />} /><Route path="reports" element={<Reports />} /><Route path="profile" element={<ProfilePage />} /></>)
 }

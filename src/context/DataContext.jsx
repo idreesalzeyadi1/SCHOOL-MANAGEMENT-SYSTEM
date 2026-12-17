@@ -34,7 +34,7 @@ async function fetchAll(role) {
     })(),
     (async () => {
       const { data } = await supabase.from('marks').select('id,data')
-      ;(data || []).forEach((r) => { const d = r.data; out.markRows.push(d); const g = (out.marks[d.key] ||= { vals: {}, submitted: true, at: d.at }); g.vals[d.studentId] = d.value; g.submitted = g.submitted && !!d.submitted })
+      ;(data || []).forEach((r) => { const d = r.data; out.markRows.push(d); const g = (out.marks[d.key] ||= { vals: {}, submitted: true, at: d.at, total: d.total ?? 100 }); g.vals[d.studentId] = d.value; g.submitted = g.submitted && !!d.submitted })
     })(),
     (async () => {
       const { data } = await supabase.from('profiles').select('*').order('created_at')
@@ -99,6 +99,14 @@ export function DataProvider({ children }) {
       },
       issueVoucher: ({ studentId, payable, label, term, due, items }) =>
         add('vouchers', { id: `VCH-${yr}-${pad(ref.current.vouchers.length + 1)}`, studentId, label, term, issue: today(), due, payable: Number(payable), paid: 0, items: items || [{ head: term || 'Fee', amount: Number(payable) }] }),
+      issueVouchers: (list) => {
+        const max = ref.current.vouchers.reduce((m, v) => Math.max(m, Number(String(v.id).split('-').pop()) || 0), 0)
+        const rows = list.map((v, i) => ({ id: `VCH-${yr}-${pad(max + i + 1)}`, studentId: v.studentId, label: v.label, term: v.term, issue: today(), due: v.due, payable: Number(v.payable), paid: 0, items: v.items }))
+        setCol('vouchers', (a) => [...rows.slice().reverse(), ...a])
+        // insert in chunks so a big school does not hit request limits
+        for (let i = 0; i < rows.length; i += 200) run(supabase.from(TABLES.vouchers).insert(rows.slice(i, i + 200).map(fromRow)))
+        return rows.length
+      },
       checkoutVisitor: (id) => patch('visitors', id, { out: new Date().toISOString() }),
       saveAttendance: (key, recs, locked) => {
         const [date, cls] = key.split('|'); const at = new Date().toISOString()
@@ -106,21 +114,21 @@ export function DataProvider({ children }) {
         const rows = Object.entries(recs).map(([sid, r]) => ({ id: `${key}|${sid}`, data: { key, date, cls, studentId: sid, status: r.status, remark: r.remark || '', locked, at } }))
         if (rows.length) run(supabase.from('attendance').upsert(rows))
       },
-      saveMarks: (key, vals, submitted) => {
+      saveMarks: (key, vals, submitted, total = 100) => {
         const [exam, cls, subject] = key.split('|'); const at = new Date().toISOString()
         const clean = Object.fromEntries(Object.entries(vals).filter(([, v]) => v !== '' && v !== undefined))
-        const rows = Object.entries(clean).map(([sid, v]) => ({ id: `${key}|${sid}`, data: { key, exam, cls, subject, studentId: sid, value: Number(v), submitted, at } }))
-        setDb((d) => ({ ...d, marks: { ...d.marks, [key]: { vals: clean, submitted, at } }, markRows: [...d.markRows.filter((m) => m.key !== key), ...rows.map((r) => r.data)] }))
+        const rows = Object.entries(clean).map(([sid, v]) => ({ id: `${key}|${sid}`, data: { key, exam, cls, subject, studentId: sid, value: Number(v), total, submitted, at } }))
+        setDb((d) => ({ ...d, marks: { ...d.marks, [key]: { vals: clean, submitted, at, total } }, markRows: [...d.markRows.filter((m) => m.key !== key), ...rows.map((r) => r.data)] }))
         if (rows.length) run(supabase.from('marks').upsert(rows))
       },
-      createUser: async ({ email, password, name, title, role, phone, cnic, address, subjects, classes, classTeacherOf, permissions }) => {
+      createUser: async ({ email, password, name, title, role, phone, cnic, address, assignments, classTeacherOf, permissions }) => {
         const tmp = makeTempClient()
         const { data, error } = await tmp.auth.signUp({ email: email.trim(), password, options: { data: { name } } })
         if (error) throw new Error(error.message)
         const id = data?.user?.id
         if (!id || (data.user.identities && data.user.identities.length === 0)) throw new Error('This email is already registered.')
         let teacher_id = null
-        if (role === 'teacher') teacher_id = add('staff', { name, role: 'Teacher', subject: subjects || '', classes: classes || [], phone: phone || '', status: 'Active' }).id
+        if (role === 'teacher') teacher_id = add('staff', { name, role: 'Teacher', assignments: assignments || [], subject: [...new Set((assignments || []).map((a) => a.subject))].join(', '), classes: [...new Set((assignments || []).map((a) => a.cls))], phone: phone || '', status: 'Active' }).id
         const upd = { role, name, title: title || null, phone: phone || null, cnic: cnic || null, address: address || null, teacher_id, class_teacher_of: classTeacherOf || [], permissions: permissions || {} }
         let ok = false, lastErr = ''
         for (let i = 0; i < 5 && !ok; i++) {

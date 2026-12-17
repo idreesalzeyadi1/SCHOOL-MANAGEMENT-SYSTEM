@@ -7,24 +7,22 @@ import { Avatar, Badge, Empty, Field, PageHeader, Pager, Section, TableWrap, THe
 import { ProfilePage } from './shared'
 import { attendanceStats, cn, fmtLong, gradeOf, gradeTone, today } from '../lib/utils'
 import { school } from '../config'
-import { can } from '../lib/perms'
+import { can, assignmentsOf } from '../lib/perms'
 import { AttendanceSheet } from './attendance'
+import { MarksSheet, useExams, examLabel } from './marks'
 
 // Classes & subjects for this teacher: classes from the Staff record + classes where they are class teacher.
 // As class teacher they get ALL subjects of that class; elsewhere only their own subjects.
 function useMine() {
   const { user } = useAuth(); const { db } = useData()
   const me = db.staff.find((s) => s.id === user.teacherId)
-  const allClasses = [...new Set(db.students.map((s) => s.cls))].sort()
   const ct = user.classTeacherOf || []
-  const own = me?.classes?.length || ct.length ? [...new Set([...(me?.classes || []), ...ct])].sort() : []
-  const classes = own.length ? own : allClasses
-  const split = (me?.subject || '').split(/[,&/]/).map((x) => x.trim()).filter(Boolean)
-  const mySubjects = split.length ? split : db.subjects.map((s) => s.name)
-  const allSubjects = db.subjects.length ? db.subjects.map((s) => s.name) : mySubjects
-  const subjectsFor = (c) => (ct.includes(c) ? allSubjects : mySubjects)
-  const subjects = [...new Set(classes.flatMap(subjectsFor))]
-  return { me, classes, subjects, subjectsFor, classTeacherOf: ct, assigned: own.length > 0 }
+  const pairs = assignmentsOf(me)                      // exactly the (class, subject) pairs the admin allotted
+  const classes = [...new Set([...pairs.map((p) => p.cls), ...ct])].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+  const classSubjects = (c) => db.classes.find((x) => x.name === c)?.subjects || []
+  const subjectsFor = (c) => { const s = pairs.filter((p) => p.cls === c).map((p) => p.subject); return s.length ? s : classSubjects(c) }
+  const subjects = [...new Set(pairs.map((p) => p.subject))]
+  return { me, classes, subjects, pairs, subjectsFor, classTeacherOf: ct, assigned: classes.length > 0 }
 }
 const Gate = ({ k, children }) => { const { user } = useAuth(); return can(user, k) ? children : <NoAccess /> }
 const NoAccess = () => <><PageHeader serif={false} title="Not allowed" /><Section><Empty text="You do not have permission for this page. Ask the administrator." /></Section></>
@@ -38,7 +36,7 @@ function Dashboard() {
     <>
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-slate-500"><span className="h-2 w-2 rounded-full bg-brand" />Welcome back, {user.name}<span>•</span>{fmtLong()}<span>•</span>Academic Session {school.session}</div>
       <PageHeader serif={false} title="Teacher Dashboard" subtitle="Manage daily attendance and examination marks for your assigned classes." />
-      {!assigned && <div className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">No classes are assigned to you yet — showing all classes. Ask the administrator to assign classes in Teachers & Staff.</div>}
+      {!assigned && <div className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">No classes or subjects have been allotted to you yet. Ask the administrator to allot them (User Management › Edit).</div>}
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="card border-t-4 border-t-blue-200 p-6">
           <div className="flex items-start justify-between"><span className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-soft text-brand"><ClipboardCheck /></span><Badge tone="blue" dot>Daily Roll Call</Badge></div>
@@ -65,33 +63,19 @@ function Attendance() {
 }
 
 function Marks() {
-  const { db, saveMarks } = useData(); const toast = useToast(); const { classes, subjectsFor } = useMine(); const { user } = useAuth()
-  const opts = classes.flatMap((c) => subjectsFor(c).map((s) => [c, s]))
-  const [oi, setOi] = useState(0); const [local, setLocal] = useState({}); const [page, setPage] = useState(1)
-  if (!opts.length) return <><PageHeader serif={false} title="Marks Entry" /><Section><Empty text="No classes or subjects assigned yet." /></Section></>
-  const [cls, subj] = opts[Math.min(oi, opts.length - 1)]
-  const roster = db.students.filter((s) => s.cls === cls).sort((a, b) => a.roll - b.roll)
-  const key = `mid|${cls}|${subj}`; const saved = db.marks[key]; const locked = saved?.submitted
-  const vals = { ...(saved?.vals || {}), ...(local[key] || {}) }
-  const entered = roster.filter((s) => vals[s.id] !== undefined && vals[s.id] !== '')
-  const nums = entered.map((s) => Number(vals[s.id]))
-  const avg = nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : 0
-  const per = 10, pages = Math.max(1, Math.ceil(roster.length / per))
-  const set = (id, v) => { if (locked) return; if (v !== '' && (Number(v) < 0 || Number(v) > 100)) return toast('Marks must be between 0 and 100'); setLocal((l) => ({ ...l, [key]: { ...(l[key] || {}), [id]: v } })) }
-  const submit = (final) => { if (final && entered.length < roster.length) return toast(`Enter marks for all ${roster.length} students before final submission`); saveMarks(key, vals, final); setLocal((l) => ({ ...l, [key]: undefined })); toast(final ? 'Marks submitted to Admin and locked' : 'Draft saved') }
+  const { pairs } = useMine(); const { ids, addExam } = useExams()
+  const opts = pairs.map((p) => [p.cls, p.subject])
+  const [oi, setOi] = useState(0); const [exam, setExam] = useState('mid')
+  if (!opts.length) return <><PageHeader serif={false} title="Marks Entry" /><Section><Empty text="No subjects have been allotted to you yet. Ask the administrator to assign your classes and subjects." /></Section></>
+  const [cls, subject] = opts[Math.min(oi, opts.length - 1)]
   return (
     <>
-      <PageHeader serif={false} eyebrow="Teacher Portal › Marks Entry" title={`Marks Entry — ${school.exam}`} subtitle="Enter subject scores for your students (out of 100)." />
-      <div className="mb-4 flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm"><ShieldCheck className="text-emerald-700" size={20} /><span><b>Entry open.</b> Final submission locks the mark sheet; changes afterwards need an administrator.</span></div>
-      <div className="mb-4 grid gap-4 md:grid-cols-3"><div className="card p-5"><div className="label">Class & Subject</div><select className="mt-2 w-full bg-transparent text-lg font-bold outline-none" value={Math.min(oi, opts.length - 1)} onChange={(e) => { setOi(Number(e.target.value)); setPage(1) }}>{opts.map((o, i) => <option key={i} value={i}>Class {o[0]} — {o[1]}</option>)}</select></div><div className="card p-5"><div className="label">Assessment</div><div className="mt-2 text-lg font-bold">{school.exam}</div></div><div className="card p-5"><div className="label">Grading</div><div className="mt-2 flex gap-6"><div><b className="text-2xl">100</b><div className="text-xs text-slate-500">Max marks</div></div><div><b className="text-2xl text-emerald-700">{school.passMark}</b><div className="text-xs text-slate-500">Pass mark</div></div></div></div></div>
-      <Section pad={false}>
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-blue-50/70 px-5 py-3"><span className="font-semibold">Score sheet <Badge tone="blue" className="ml-2">{entered.length} of {roster.length} entered</Badge></span><span className="text-xs text-slate-500">Validation: 0–100</span></div>
-        {roster.length ? <TableWrap><THead cols={['Roll No.', 'Student', 'Attendance %', 'Obtained Marks', 'Max', 'Grade', 'State']} /><tbody>{roster.slice((page - 1) * per, page * per).map((s) => { const v = vals[s.id]; const has = v !== undefined && v !== ''; const g = has ? gradeOf(Number(v)) : null; const st = attendanceStats(db, s.id); return (
-          <tr key={s.id} className="border-b border-slate-100"><td className="td font-bold text-brand">#{s.roll}</td><td className="td"><div className="font-semibold">{s.name}</div><div className="text-xs text-slate-500">GRN-{s.grn}</div></td><td className="td">{st.pct == null ? '—' : Math.round(st.pct) + '%'}</td><td className="td"><input disabled={locked} type="number" className="input !w-24 text-center text-base font-semibold" value={v ?? ''} onChange={(e) => set(s.id, e.target.value)} /></td><td className="td text-slate-400">100</td><td className="td">{has ? <Badge tone={gradeTone(g)}>{v}% • {g}</Badge> : <span className="text-slate-300">—</span>}</td><td className="td"><Badge>{locked ? 'Submitted' : 'Draft'}</Badge></td></tr>) })}</tbody></TableWrap> : <Empty text="No students enrolled in this class yet." />}
-        <Pager page={page} pages={pages} setPage={setPage} label="" />
-        <div className="grid gap-4 rounded-b-xl bg-blue-50/70 px-5 py-4 text-sm sm:grid-cols-4">{[['Entry progress', `${entered.length}/${roster.length}`], ['Class average', avg.toFixed(1) + '%'], ['Highest', nums.length ? Math.max(...nums) + ' / 100' : '—'], ['Lowest', nums.length ? Math.min(...nums) + ' / 100' : '—']].map(([a, b]) => <div key={a}><div className="label">{a}</div><div className="mt-1 text-base font-bold">{b}</div></div>)}</div>
-      </Section>
-      <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl border border-red-100 bg-red-50 p-4"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 text-red-600"><Lock size={18} /></span><div className="min-w-[260px] flex-1 text-sm"><b className="text-red-700">Submission notice</b><p className="text-xs text-red-800/80">After final submission the marks are visible to students and locked. Amendments require an administrator.</p></div><button className="btn-soft" disabled={locked} onClick={() => submit(false)}>Save as Draft</button><button className="btn-primary" disabled={locked || !roster.length} onClick={() => submit(true)}><Lock size={15} />Submit Final Marks</button></div>
+      <PageHeader serif={false} eyebrow="Teacher Portal › Marks Entry" title="Marks Entry" subtitle="Pick the class, subject and exam, then enter marks for every student." />
+      <div className="card mb-4 grid gap-4 p-4 md:grid-cols-2">
+        <label className="block"><span className="label mb-1.5 block">Class & Subject</span><select className="input" value={Math.min(oi, opts.length - 1)} onChange={(e) => setOi(Number(e.target.value))}>{opts.map((o, i) => <option key={i} value={i}>Class {o[0]} — {o[1]}</option>)}</select></label>
+        <div><span className="label mb-1.5 block">Exam</span><div className="flex gap-2"><select className="input" value={exam} onChange={(e) => setExam(e.target.value)}>{ids.map((id) => <option key={id} value={id}>{examLabel(id)}</option>)}</select><button type="button" className="btn-soft !px-3" title="Add exam" onClick={() => { const n = addExam(); if (n) setExam(n) }}>+</button></div></div>
+      </div>
+      <MarksSheet key={`${exam}|${cls}|${subject}`} cls={cls} subject={subject} exam={exam} />
     </>
   )
 }

@@ -14,3 +14,11 @@ export const can = (user, key) => {
   return v !== undefined ? !!v : !!DEFAULTS[user.role]?.[key]
 }
 export const effectivePerms = (p) => Object.fromEntries(PERMS.map(([k]) => [k, can({ role: p.role, permissions: p.permissions }, k)]))
+
+// Teacher allocation: exact (class, subject) pairs. Older staff records (no `assignments` yet) are read as classes × subjects.
+export const assignmentsOf = (st) => {
+  if (!st) return []
+  if (Array.isArray(st.assignments)) return st.assignments
+  const subs = String(st.subject || '').split(/[,&/]/).map((x) => x.trim()).filter(Boolean)
+  return (st.classes || []).flatMap((cls) => subs.map((subject) => ({ cls, subject })))
+}

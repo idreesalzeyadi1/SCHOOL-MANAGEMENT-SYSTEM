@@ -1,4 +1,4 @@
-import { LayoutDashboard, Building2, UserCog, Users, ShieldCheck, Settings, Bell, ScrollText, DatabaseBackup, Lock, BookOpen, Clock, CalendarDays, GraduationCap, UserRound, Contact, ClipboardCheck, NotebookPen, FolderOpen, ListChecks, FileText, Calculator, Award, UserPlus, Wallet, Receipt, CreditCard, FileSpreadsheet, AlertCircle, BarChart3, User, Megaphone, Star, ClipboardList, HelpCircle, DoorOpen, CalendarCheck, Search, Landmark, Shield, ScanSearch, UsersRound } from 'lucide-react'
+import { LayoutDashboard, Building2, UserCog, Users, ShieldCheck, Settings, Bell, ScrollText, DatabaseBackup, Lock, BookOpen, Clock, CalendarDays, GraduationCap, UserRound, Contact, ClipboardCheck, NotebookPen, FolderOpen, ListChecks, FileText, Calculator, Award, UserPlus, FilePlus2, Wallet, Receipt, CreditCard, FileSpreadsheet, AlertCircle, BarChart3, User, Megaphone, Star, ClipboardList, HelpCircle, DoorOpen, CalendarCheck, Search, Landmark, Shield, ScanSearch, UsersRound } from 'lucide-react'
 import { can } from './perms'
 
 export const roleMeta = {
@@ -14,7 +14,7 @@ const I = (to, label, icon, badge) => ({ to, label, icon, badge })
 export const navFor = (role, user) =>
   ({
     super: [
-      { title: 'Platform Governance', items: [I('', 'Dashboard', LayoutDashboard), I('campuses', 'Schools / Campuses', Building2), I('admins', 'Admin Accounts', UserCog), I('users', 'User Management', Users), I('attendance', 'Attendance', ClipboardCheck), I('admissions', 'Admission Requests', UserPlus), I('classes', 'Classes & Sections', BookOpen), I('roles', 'Roles & Permissions', ShieldCheck), I('academic-config', 'Academic Configuration', GraduationCap)] },
+      { title: 'Platform Governance', items: [I('', 'Dashboard', LayoutDashboard), I('campuses', 'Schools / Campuses', Building2), I('admins', 'Admin Accounts', UserCog), I('users', 'User Management', Users), I('attendance', 'Attendance', ClipboardCheck), I('admissions', 'Admission Requests', UserPlus), I('classes', 'Classes & Sections', BookOpen), I('marks', 'Marks Management', NotebookPen), I('results', 'Results & Report Cards', Award), I('roles', 'Roles & Permissions', ShieldCheck), I('academic-config', 'Academic Configuration', GraduationCap)] },
       { title: 'Operations & Security', items: [I('settings', 'System Settings', Settings), I('audit', 'Audit Logs', ScrollText), I('backup', 'Backup & Recovery', DatabaseBackup), I('security', 'Profile & Security', Lock)] },
     ],
     admin: [
@@ -23,10 +23,10 @@ export const navFor = (role, user) =>
       { title: 'People', items: [I('students', 'Students', Users), I('staff', 'Teachers & Staff', UserRound), I('users', 'User Accounts', UserCog), I('parents', 'Parents', Contact)] },
       { title: 'Learning', items: [I('attendance', 'Attendance', ClipboardCheck), I('homework', 'Homework & Assignments', NotebookPen), I('materials', 'Study Materials', FolderOpen), I('lessons', 'Lesson Planning', ListChecks)] },
       { title: 'Assessment', items: [I('exams', 'Exams & Tests', FileText), I('marks', 'Marks Management', Calculator), I('results', 'Results & Report Cards', Award)] },
-      { title: 'School Operations', items: [I('admissions', 'Admissions', UserPlus), I('fees', 'Fee Management', Wallet)] },
+      { title: 'School Operations', items: [I('admissions', 'Admissions', UserPlus), I('fees', 'Fee Management', Wallet), I('generate', 'Generate Vouchers', FilePlus2)] },
     ],
     accountant: [
-      { items: [I('', 'Dashboard', LayoutDashboard), I('student-fees', 'Student Fees', GraduationCap), I('fee-collection', 'Fee Collection', Wallet), I('class-fees', 'Class Fee Status', UsersRound), I('vouchers', 'Fee Vouchers', FileSpreadsheet), I('receipts', 'Payment Receipts', Receipt), I('dues', 'Outstanding Dues', AlertCircle), I('reports', 'Reports', BarChart3), I('profile', 'My Profile', User)] },
+      { items: [I('', 'Dashboard', LayoutDashboard), I('student-fees', 'Student Fees', GraduationCap), I('fee-collection', 'Fee Collection', Wallet), I('class-fees', 'Class Fee Status', UsersRound), I('generate', 'Generate Vouchers', FilePlus2), I('vouchers', 'Fee Vouchers', FileSpreadsheet), I('receipts', 'Payment Receipts', Receipt), I('dues', 'Outstanding Dues', AlertCircle), I('reports', 'Reports', BarChart3), I('profile', 'My Profile', User)] },
     ],
     teacher: [{ items: [I('', 'Dashboard', LayoutDashboard), (can(user, 'attendance') && user?.classTeacherOf?.length > 0) && I('attendance', 'Attendance', ClipboardCheck), can(user, 'marks') && I('marks', 'Marks Entry', NotebookPen, 'Open'), can(user, 'homework') && I('homework', 'Homework', FileText), can(user, 'students') && I('students', 'My Students', Users), I('profile', 'My Profile', User)].filter(Boolean) }],
     student: [{ title: 'Student Navigation', items: [I('', 'Dashboard', LayoutDashboard), I('attendance', 'Attendance', ClipboardCheck), I('timetable', 'Timetable', Clock), I('homework', 'Homework', NotebookPen), I('exams', 'Exams', FileText), I('results', 'Results', Star), I('announcements', 'Announcements', Megaphone), I('profile', 'My Profile', User)] }],
