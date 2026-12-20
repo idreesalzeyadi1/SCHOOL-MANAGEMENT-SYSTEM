@@ -1,3 +1,7 @@
+import DuesReminders from '../components/DuesReminders'
+import Payroll from './payroll'
+import Expenses from './expenses'
+import Announcements from './announcements'
 import { useMemo, useState } from 'react'
 import { Link, Route, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, Banknote, BellRing, CheckCircle2, Download, FileText, History, Landmark, Printer, Receipt as RcIcon, RefreshCw, Send, Wallet, MessageSquare, Search, ShieldCheck, Users, Filter } from 'lucide-react'
@@ -8,7 +12,7 @@ import { ProfilePage } from './shared'
 import ClassFees from './classfees'
 import BulkVouchers from './bulkvouchers'
 import { daysBetween, fmtDate, fmtTime, money, today, voucherStatus, cn } from '../lib/utils'
-import { printReceipt } from '../lib/print'
+import { printReceipt, printFeeSlips } from '../lib/print'
 import { school } from '../config'
 
 const sBadge = (v) => {
@@ -32,7 +36,7 @@ function Dashboard() {
     <>
       <PageHeader eyebrow={`Bursar Central Hub • Session ${school.session}`} title="Accountant Dashboard" subtitle="Daily school fee collection, reconciliation, and pending student dues overview."
         actions={<><button className="btn-primary" onClick={() => nav('fee-collection')}><Wallet size={16} />Collect Fee</button><button className="btn-soft" onClick={() => nav('vouchers')}><FileText size={16} />Generate Voucher</button><button className="btn-soft" onClick={() => nav('receipts')}><RcIcon size={16} />View Receipts</button></>} />
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
         <Stat label="Today's Collection" value={money(todayTotal)} icon={Banknote} serif sub={`${todayPays.length} transactions processed today`} badge="Live" />
         <div className="card p-5"><span className="label">Monthly Collection</span><div className="mt-3 flex items-baseline justify-between"><span className="font-serif text-3xl font-bold">{money(month)}</span><span className="text-xs text-slate-500">Billed this month: {money(TARGET)}</span></div><Progress value={(month / TARGET) * 100} className="mt-3" /><div className="mt-2 text-xs font-semibold text-brand">{Math.round((month / TARGET) * 100)}% of this month's billing</div></div>
         <Stat label="Total Outstanding Fees" value={money(outstanding)} icon={AlertTriangle} tone="red" serif sub={`${open.length} students with overdue balances`} />
@@ -189,13 +193,30 @@ function FeeCollection() {
 function Vouchers() {
   const { db, issueVoucher } = useData(); const { stu } = useLookup(); const toast = useToast(); const nav = useNavigate()
   const [tab, setTab] = useState('all'); const [q, setQ] = useState(''); const [open, setOpen] = useState(false)
+  const [slipOpen, setSlipOpen] = useState(false); const [sc, setSc] = useState({ cls: 'all', status: 'unpaid', label: 'all', copies: 'student' })
+  const slipList = useMemo(() => {
+    const by = {}
+    db.vouchers.forEach((v) => { const s = stu(v.studentId); if (s && (sc.cls === 'all' || s.cls === sc.cls) && (sc.label === 'all' || (v.label || v.term) === sc.label) && (sc.status === 'all' || v.paid < v.payable)) (by[s.id] ||= { s, vs: [] }).vs.push(v) })
+    return Object.values(by).map(({ s, vs }) => { const m = vs.length > 1; const v = m ? { id: vs.map((x) => x.id).join(' + '), label: vs.map((x) => x.label || x.term).join(' + '), due: vs.map((x) => x.due).sort()[0], payable: vs.reduce((a, x) => a + x.payable, 0), paid: vs.reduce((a, x) => a + x.paid, 0), items: vs.flatMap((x) => (x.items || []).map((i) => ({ ...i, head: `${x.label || x.term} — ${i.head}` }))) } : vs[0]; return { v, s } })
+      .sort((a, b) => a.s.cls.localeCompare(b.s.cls, undefined, { numeric: true }) || (a.s.roll || 0) - (b.s.roll || 0))
+  }, [db.vouchers, db.students, sc])
+  const slipClasses = [...new Set(db.students.map((s) => s.cls).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })); const slipLabels = [...new Set(db.vouchers.map((v) => v.label || v.term).filter(Boolean))]
+  const hist = useMemo(() => { const out = {}; const now = new Date(); const ms = Array.from({ length: 12 }, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1); return { k: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, m: d.toLocaleDateString('en-GB', { month: 'short' }) } })
+    db.students.forEach((s) => { const vs = db.vouchers.filter((v) => v.studentId === s.id); out[s.id] = ms.map(({ k, m }) => { const l = vs.filter((v) => String(v.issue).slice(0, 7) === k); const st = !l.length ? '' : l.every((v) => v.paid >= v.payable) ? 'paid' : l.some((v) => v.paid > 0) ? 'part' : 'due'; return { m, st } }) }); return out }, [db.students, db.vouchers])
   const [f, setF] = useState({ studentId: '', term: 'Special Challan', payable: '', due: today() })
   const list = db.vouchers.filter((v) => (tab === 'all' || (tab === 'paid' ? v.paid >= v.payable : v.paid < v.payable)) && (!q || stu(v.studentId)?.name.toLowerCase().includes(q.toLowerCase()) || v.id.toLowerCase().includes(q.toLowerCase())))
   return (
     <>
-      <PageHeader eyebrow="Billing" title="Fee Vouchers" subtitle="All challans issued for the academic session." actions={<button className="btn-primary" onClick={() => setOpen(true)}><FileText size={16} />Issue Special Challan</button>} />
+      <PageHeader eyebrow="Billing" title="Fee Vouchers" subtitle="All challans issued for the academic session." actions={<><button className="btn-soft" onClick={() => setSlipOpen(true)}><Printer size={16} />Print Fee Slips</button><button className="btn-primary" onClick={() => setOpen(true)}><FileText size={16} />Issue Special Challan</button></>} />
       <Section pad={false}><div className="flex flex-wrap items-center gap-3 p-5"><SearchBox value={q} onChange={setQ} className="w-72" placeholder="Search voucher or student…" /><Tabs value={tab} onChange={setTab} tabs={[{ value: 'all', label: 'All' }, { value: 'open', label: 'Unpaid' }, { value: 'paid', label: 'Paid' }]} /></div>
         <TableWrap><THead cols={['Voucher', 'Student', 'Cycle', 'Due', 'Payable', 'Paid', 'Status', '']} /><tbody>{list.map((v) => { const s = stu(v.studentId); return <tr key={v.id} className="border-b border-slate-100"><td className="td font-mono text-xs font-semibold text-brand">#{v.id}</td><td className="td"><div className="font-semibold">{s?.name}</div><div className="text-xs text-slate-500">Class {s?.cls}</div></td><td className="td">{v.label}</td><td className="td">{fmtDate(v.due)}</td><td className="td">{v.payable.toLocaleString()}</td><td className="td">{v.paid.toLocaleString()}</td><td className="td">{sBadge(v)}</td><td className="td">{v.payable > v.paid && <button className="btn-primary !px-3 !py-1" onClick={() => nav(`/accountant/fee-collection?grn=${s.grn}&v=${v.id}`)}>Collect</button>}</td></tr> })}</tbody></TableWrap></Section>
+      <Modal open={slipOpen} onClose={() => setSlipOpen(false)} title="Print Fee Slips" footer={<button className="btn-primary" disabled={!slipList.length} onClick={() => { if (!printFeeSlips(slipList, hist, { single: sc.copies === 'student' })) toast('Allow pop-ups to print'); else setSlipOpen(false) }}><Printer size={15} />Print {slipList.length} slip(s)</button>}>
+        <div className="space-y-4"><Field label="Class"><select className="input" value={sc.cls} onChange={(e) => setSc({ ...sc, cls: e.target.value })}><option value="all">All classes</option>{slipClasses.map((c) => <option key={c}>{c}</option>)}</select></Field>
+          <Field label="Fee period / purpose"><select className="input" value={sc.label} onChange={(e) => setSc({ ...sc, label: e.target.value })}><option value="all">All</option>{slipLabels.map((l) => <option key={l}>{l}</option>)}</select></Field>
+          <Field label="Which vouchers"><select className="input" value={sc.status} onChange={(e) => setSc({ ...sc, status: e.target.value })}><option value="unpaid">Unpaid / partly paid only</option><option value="all">All (including paid)</option></select></Field>
+          <Field label="Slip layout"><select className="input" value={sc.copies} onChange={(e) => setSc({ ...sc, copies: e.target.value })}><option value="student">Student slip only — 3 students per page</option><option value="three">Bank + School + Parent copies — 1 student per page</option></select></Field>
+          <p className="text-xs text-slate-500">Each student gets one slip (several unpaid vouchers are combined into one total). Sorted by class and roll number. Set the late fee and bank details in Super Admin › System Settings.</p></div>
+      </Modal>
       <Modal open={open} onClose={() => setOpen(false)} title="Issue Special Challan" footer={<button className="btn-primary" onClick={() => { if (!f.studentId) return toast('Select a student'); if (!(Number(f.payable) > 0)) return toast('Enter amount'); issueVoucher({ ...f, label: f.term }); setOpen(false); toast('Challan issued') }}>Issue</button>}>
         <div className="grid gap-4 sm:grid-cols-2"><Field label="Student"><select className="input" value={f.studentId} onChange={(e) => setF({ ...f, studentId: e.target.value })}><option value="">Select student…</option>{db.students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field><Field label="Purpose"><input className="input" value={f.term} onChange={(e) => setF({ ...f, term: e.target.value })} /></Field><Field label="Amount (PKR)"><input className="input" type="number" value={f.payable} onChange={(e) => setF({ ...f, payable: e.target.value })} /></Field><Field label="Due date"><input className="input" type="date" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} /></Field></div>
       </Modal>
@@ -230,8 +251,8 @@ function Dues() {
   return (
     <>
       <PageHeader eyebrow={`Institutional Recovery Desk • ${school.term} Defaulters Ledger`} title="Outstanding Fees & Defaulters" subtitle="Monitor unpaid tuition vouchers, aging receivables across scholastic levels, and trigger instant WhatsApp/SMS recovery dispatches to verified guardians."
-        actions={<><button className="btn-soft" onClick={() => toast(`${open.length} SMS reminders queued`)}><Send size={15} />Batch SMS Reminders</button><button className="btn-soft" onClick={() => toast('Defaulters exported')}><Download size={15} />Export Defaulters</button><button className="btn-primary" onClick={() => nav('/accountant/reports')}><ShieldCheck size={15} />Audit Reconciliation</button></>} />
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        actions={<><DuesReminders /><button className="btn-soft" onClick={() => toast('Defaulters exported')}><Download size={15} />Export Defaulters</button><button className="btn-primary" onClick={() => nav('/accountant/reports')}><ShieldCheck size={15} />Audit Reconciliation</button></>} />
+      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
         <Stat label="Total Overdue Amount" value={money(total)} icon={Wallet} sub="Across all overdue vouchers" />
         <Stat label="Overdue Accounts" value={`${od.length} Students`} icon={Users} sub={`Enrollment base: ${db.students.length}`} />
         <Stat label="30+ Days Overdue (Critical)" value={money(crit.reduce((a, v) => a + v.payable - v.paid, 0))} icon={AlertTriangle} tone="red" sub={`${crit.length} students • Requires Bursar Action`} />
@@ -266,5 +287,5 @@ function Reports() {
 }
 
 export default function Accountant() {
-  return (<><Route index element={<Dashboard />} /><Route path="student-fees" element={<StudentFees />} /><Route path="fee-collection" element={<FeeCollection />} /><Route path="class-fees" element={<ClassFees />} /><Route path="generate" element={<BulkVouchers />} /><Route path="vouchers" element={<Vouchers />} /><Route path="receipts" element={<Receipts />} /><Route path="dues" element={<Dues />} /><Route path="reports" element={<Reports />} /><Route path="profile" element={<ProfilePage />} /></>)
+  return (<><Route path="announcements" element={<Announcements />} /><Route index element={<Dashboard />} /><Route path="student-fees" element={<StudentFees />} /><Route path="fee-collection" element={<FeeCollection />} /><Route path="class-fees" element={<ClassFees />} /><Route path="generate" element={<BulkVouchers />} /><Route path="vouchers" element={<Vouchers />} /><Route path="receipts" element={<Receipts />} /><Route path="dues" element={<Dues />} /><Route path="payroll" element={<Payroll />} /><Route path="expenses" element={<Expenses />} /><Route path="reports" element={<Reports />} /><Route path="profile" element={<ProfilePage />} /></>)
 }

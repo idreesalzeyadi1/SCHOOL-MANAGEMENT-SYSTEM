@@ -79,7 +79,7 @@ export function ProfilePage() {
 }
 
 // Generic list page with optional add form + delete. fields: [{k,label,type,options,required}]
-export function ListPage({ eyebrow, title, subtitle, rows, cols, fields, onAdd, onDelete, searchKeys = ['name'], addLabel = 'Add new', onAddClick, extra, serif, initialQ = '' }) {
+export function ListPage({ eyebrow, title, subtitle, rows, cols, fields, onAdd, onDelete, searchKeys = ['name'], addLabel = 'Add new', onAddClick, extra, rowActions, noConfirm, serif, initialQ = '' }) {
   const [q, setQ] = useState(initialQ || '')
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState({})
@@ -97,12 +97,12 @@ export function ListPage({ eyebrow, title, subtitle, rows, cols, fields, onAdd, 
       <Section pad={false}>
         <div className="px-5 pt-5"><SearchBox value={q} onChange={setQ} placeholder="Search…" className="max-w-sm" /></div>
         <TableWrap>
-          <THead cols={[...cols.map((c) => c.h), ...(onDelete ? [''] : [])]} />
+          <THead cols={[...cols.map((c) => c.h), ...(onDelete || rowActions ? [''] : [])]} />
           <tbody>
             {list.map((r) => (
               <tr key={r.id} className="border-b border-slate-100 hover:bg-slate-50/60">
                 {cols.map((c) => <td key={c.h} className="td">{c.r ? c.r(r) : r[c.k]}</td>)}
-                {onDelete && <td className="td text-right"><button className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" onClick={() => onDelete(r.id)}><Trash2 size={15} /></button></td>}
+                {(onDelete || rowActions) && <td className="td text-right"><div className="flex justify-end gap-1">{rowActions?.(r)}{onDelete && <button title="Delete" className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" onClick={() => (noConfirm || window.confirm('Delete this record? This cannot be undone.')) && onDelete(r.id)}><Trash2 size={15} /></button>}</div></td>}
               </tr>
             ))}
           </tbody>

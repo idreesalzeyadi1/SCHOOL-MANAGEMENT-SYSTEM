@@ -1,3 +1,5 @@
+import Announcements from './announcements'
+import AbsenceInsights from '../components/AbsenceInsights'
 import { useMemo, useState } from 'react'
 import { Route, useNavigate } from 'react-router-dom'
 import { ArrowRight, CheckCircle2, ClipboardCheck, Lock, TrendingUp, UserX, CalendarX2, NotebookPen, ShieldCheck } from 'lucide-react'
@@ -37,6 +39,7 @@ function Dashboard() {
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-slate-500"><span className="h-2 w-2 rounded-full bg-brand" />Welcome back, {user.name}<span>•</span>{fmtLong()}<span>•</span>Academic Session {school.session}</div>
       <PageHeader serif={false} title="Teacher Dashboard" subtitle="Manage daily attendance and examination marks for your assigned classes." />
       {!assigned && <div className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">No classes or subjects have been allotted to you yet. Ask the administrator to allot them (User Management › Edit).</div>}
+      {classTeacherOf.length > 0 && <AbsenceInsights classes={classTeacherOf} />}
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="card border-t-4 border-t-blue-200 p-6">
           <div className="flex items-start justify-between"><span className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-soft text-brand"><ClipboardCheck /></span><Badge tone="blue" dot>Daily Roll Call</Badge></div>
@@ -113,5 +116,5 @@ function MyStudents() {
 }
 
 export default function Teacher() {
-  return (<><Route index element={<Dashboard />} /><Route path="attendance" element={<Gate k="attendance"><Attendance /></Gate>} /><Route path="marks" element={<Gate k="marks"><Marks /></Gate>} /><Route path="homework" element={<Gate k="homework"><Homework /></Gate>} /><Route path="students" element={<Gate k="students"><MyStudents /></Gate>} /><Route path="profile" element={<ProfilePage />} /></>)
+  return (<><Route path="announcements" element={<Announcements />} /><Route index element={<Dashboard />} /><Route path="attendance" element={<Gate k="attendance"><Attendance /></Gate>} /><Route path="marks" element={<Gate k="marks"><Marks /></Gate>} /><Route path="homework" element={<Gate k="homework"><Homework /></Gate>} /><Route path="students" element={<Gate k="students"><MyStudents /></Gate>} /><Route path="profile" element={<ProfilePage />} /></>)
 }

@@ -9,14 +9,15 @@ import { gradeOf, sectionOf } from '../pages/classes'
 const blank = { name: '', gender: 'Male', dob: '', grade: '', section: '', father: '', fatherCnic: '', phone: '', address: '', admissionFee: '', monthlyFee: '', issue: true }
 
 // Admission form: class + section, guardian, address and fee set-up. Used by the Principal.
-export default function StudentForm({ open, onClose, initial, onAdmitted, title }) {
-  const { db, addStudent, issueVoucher, createStudentLogin } = useData(); const toast = useToast()
+export default function StudentForm({ open, onClose, initial, onAdmitted, title, editing }) {
+  const { db, patch, addStudent, issueVoucher, createStudentLogin } = useData(); const toast = useToast()
   const [f, setF] = useState(blank); const [done, setDone] = useState(null); const [busy, setBusy] = useState(false)
   useEffect(() => {
-    if (!open || !initial) return
-    const c = String(initial.cls || ''); const i = c.lastIndexOf('-')
-    setF({ ...blank, ...initial, grade: initial.grade ?? (i > 0 ? c.slice(0, i) : c), section: initial.section ?? (i > 0 ? c.slice(i + 1) : '') })
-  }, [open, initial])
+    const src = editing || initial
+    if (!open || !src) return
+    const c = String(src.cls || ''); const i = c.lastIndexOf('-')
+    setF({ ...blank, ...src, grade: src.grade ?? (i > 0 ? c.slice(0, i) : c), section: src.section ?? (i > 0 ? c.slice(i + 1) : ''), issue: false })
+  }, [open, initial, editing])
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const defs = db.classes.map((c) => ({ grade: gradeOf(c), section: sectionOf(c) }))
   const grades = [...new Set([...defs.map((d) => d.grade), ...(f.grade ? [f.grade] : [])])]
@@ -29,6 +30,10 @@ export default function StudentForm({ open, onClose, initial, onAdmitted, title 
   const save = async () => {
     if (!f.name.trim() || !f.grade.trim() || !f.father.trim()) return toast('Name, class and father / guardian are required')
     if (sections.length && !f.section) return toast('Please select a section')
+    if (editing) {
+      patch('students', editing.id, { name: f.name.trim(), gender: f.gender, dob: f.dob, grade: f.grade.trim(), section: secVal.trim().toUpperCase(), cls, father: f.father.trim(), fatherCnic: f.fatherCnic, phone: f.phone, address: f.address, admissionFee: Number(f.admissionFee) || 0, monthlyFee: Number(f.monthlyFee) || 0 })
+      toast('Student updated'); close(); setF(blank); return
+    }
     const n = db.students.length; const grn = String(100001 + n)
     const id = addStudent({ grn, roll: n + 1, name: f.name.trim(), gender: f.gender, dob: f.dob, grade: f.grade.trim(), section: secVal.trim().toUpperCase(), cls, father: f.father.trim(), fatherCnic: f.fatherCnic, phone: f.phone, address: f.address, admissionFee: Number(f.admissionFee) || 0, monthlyFee: Number(f.monthlyFee) || 0 })
     if (f.issue && total > 0) issueVoucher({ studentId: id, payable: total, label: 'Admission & first month', term: school.term, due: offsetDay(10), items: [...(Number(f.admissionFee) ? [{ head: 'Admission fee', amount: Number(f.admissionFee) }] : []), ...(Number(f.monthlyFee) ? [{ head: 'Monthly tuition fee', amount: Number(f.monthlyFee) }] : [])] })
@@ -48,7 +53,7 @@ export default function StudentForm({ open, onClose, initial, onAdmitted, title 
     </Modal>
   )
   return (
-    <Modal wide open={open} onClose={close} title={title || 'New Student Admission'} footer={<><button className="btn-soft" onClick={close}>Cancel</button><button className="btn-primary" disabled={busy} onClick={save}>{busy ? 'Creating login…' : initial ? 'Approve & admit' : 'Admit student'}</button></>}>
+    <Modal wide open={open} onClose={close} title={editing ? 'Edit Student' : (title || 'New Student Admission')} footer={<><button className="btn-soft" onClick={close}>Cancel</button><button className="btn-primary" disabled={busy} onClick={save}>{busy ? 'Creating login…' : editing ? 'Save changes' : initial ? 'Approve & admit' : 'Admit student'}</button></>}>
       <div className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Student full name" required><input className="input" value={f.name} onChange={set('name')} /></Field>
@@ -69,7 +74,7 @@ export default function StudentForm({ open, onClose, initial, onAdmitted, title 
             <Field label="Admission fee (one time)"><input className="input" type="number" min="0" value={f.admissionFee} onChange={set('admissionFee')} /></Field>
             <Field label="Monthly tuition fee"><input className="input" type="number" min="0" value={f.monthlyFee} onChange={set('monthlyFee')} /></Field>
           </div>
-          <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={f.issue} onChange={(e) => setF({ ...f, issue: e.target.checked })} />Issue first fee voucher now{total > 0 ? ` (${school.currency} ${total.toLocaleString('en-US')})` : ''}</label>
+          {!editing && <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={f.issue} onChange={(e) => setF({ ...f, issue: e.target.checked })} />Issue first fee voucher now{total > 0 ? ` (${school.currency} ${total.toLocaleString('en-US')})` : ''}</label>}
         </div>
       </div>
     </Modal>

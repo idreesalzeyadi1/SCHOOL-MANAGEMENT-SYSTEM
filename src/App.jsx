@@ -13,9 +13,22 @@ function Guard({ role, children }) {
   const { user, loading } = useAuth()
   if (loading) return <div className="p-10 text-slate-400">Loading…</div>
   if (!user) return <Navigate to="/login" replace />
+  if (user.disabled) return <Disabled />
   if (user.role === 'pending') return <Pending />
   if (user.role !== role) return <Navigate to={`/${user.role}`} replace />
   return children
+}
+function Disabled() {
+  const { logout } = useAuth()
+  return (
+    <div className="flex h-full items-center justify-center p-6">
+      <div className="card max-w-md p-8 text-center">
+        <h2 className="text-2xl font-bold text-red-600">Account disabled</h2>
+        <p className="mt-2 text-sm text-slate-500">This account has been deactivated by the school administration. Please contact the school office if you think this is a mistake.</p>
+        <button className="btn-soft mt-5" onClick={logout}>Sign out</button>
+      </div>
+    </div>
+  )
 }
 function Pending() {
   const { user, logout } = useAuth()
@@ -48,7 +61,7 @@ export default function App() {
       {mount('teacher', Teacher)}
       {mount('student', Student)}
       {mount('frontdesk', FrontDesk)}
-      <Route path="*" element={!user ? <Navigate to="/login" replace /> : user.role === 'pending' ? <Pending /> : <Navigate to={`/${user.role}`} replace />} />
+      <Route path="*" element={!user ? <Navigate to="/login" replace /> : user.disabled ? <Disabled /> : user.role === 'pending' ? <Pending /> : <Navigate to={`/${user.role}`} replace />} />
     </Routes>
   )
 }

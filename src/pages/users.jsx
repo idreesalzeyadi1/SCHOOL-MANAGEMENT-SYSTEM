@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { UserPlus, Pencil, Eye, EyeOff, Copy, KeyRound } from 'lucide-react'
+import { UserPlus, Pencil, Eye, EyeOff, Copy, KeyRound, Ban } from 'lucide-react'
 import { useData } from '../context/DataContext'
 import { useAuth } from '../context/AuthContext'
 import { Badge, Empty, Field, Modal, PageHeader, Section, TableWrap, THead, SearchBox, useToast } from '../components/ui'
@@ -16,7 +16,7 @@ function ChipPick({ options, value, onChange, empty }) {
 }
 
 function StudentLogins() {
-  const { db, createStudentLogin, changeStudentPassword } = useData(); const toast = useToast()
+  const { db, setProfile, createStudentLogin, changeStudentPassword } = useData(); const toast = useToast()
   const [q, setQ] = useState(''); const [show, setShow] = useState({}); const [busy, setBusy] = useState('')
   const [mode, setMode] = useState(null) // { kind: 'create' | 'change', s, c }
   const [fe, setFe] = useState(''); const [fp, setFp] = useState(''); const [er, setEr] = useState(''); const [wait, setWait] = useState(false)
@@ -31,6 +31,8 @@ function StudentLogins() {
       setMode(null)
     } catch (e) { setEr(e.message) } finally { setWait(false) }
   }
+  const prof = (s) => db.profiles.find((p) => p.student_id === s.id)
+  const toggleDisable = (s) => { const p = prof(s); if (!p) return; const to = !p.disabled; if (window.confirm(to ? `Disable login of ${s.name}?` : `Enable login of ${s.name} again?`)) { setProfile(p.id, { disabled: to }); toast(to ? 'Login disabled' : 'Login enabled') } }
   const cred = Object.fromEntries(db.credentials.map((c) => [c.id, c]))
   const rows = db.students.filter((s) => !q || (s.name + s.cls + s.grn + (cred[s.id]?.email || '')).toLowerCase().includes(q.toLowerCase()))
   const copy = (s) => { try { navigator.clipboard.writeText(s); toast('Copied') } catch {} }
@@ -51,7 +53,7 @@ function StudentLogins() {
           <td className="td"><Badge tone="blue">{s.cls}</Badge></td>
           <td className="td font-mono text-xs">{c ? <span className="flex items-center gap-1">{c.email}<button onClick={() => copy(c.email)} className="rounded p-1 text-slate-400 hover:text-brand"><Copy size={13} /></button></span> : <span className="text-slate-300">No login yet</span>}</td>
           <td className="td font-mono text-xs">{c ? <span className="flex items-center gap-1">{show[s.id] ? c.password : '••••••••'}<button onClick={() => setShow({ ...show, [s.id]: !show[s.id] })} className="rounded p-1 text-slate-400 hover:text-brand">{show[s.id] ? <EyeOff size={13} /> : <Eye size={13} />}</button><button onClick={() => copy(c.password)} className="rounded p-1 text-slate-400 hover:text-brand"><Copy size={13} /></button></span> : null}</td>
-          <td className="td">{c ? <button className="btn-soft !py-1.5" onClick={() => openChange(s, c)}><KeyRound size={13} />Change password</button> : <button className="btn-soft !py-1.5" onClick={() => openCreate(s)}><KeyRound size={13} />Create login</button>}</td>
+          <td className="td">{c ? <div className="flex gap-2"><button className="btn-soft !py-1.5" onClick={() => openChange(s, c)}><KeyRound size={13} />Change password</button>{prof(s) && <button className={`btn-soft !py-1.5 ${prof(s).disabled ? '' : '!text-red-600'}`} onClick={() => toggleDisable(s)}><Ban size={13} />{prof(s).disabled ? 'Enable' : 'Disable'}</button>}</div> : <button className="btn-soft !py-1.5" onClick={() => openCreate(s)}><KeyRound size={13} />Create login</button>}</td>
         </tr>) })}</tbody></TableWrap>
       {!rows.length && <Empty text="No students yet." />}
     </Section>
@@ -88,6 +90,7 @@ export default function UsersPage() {
   const [modal, setModal] = useState(null) // null | 'new' | profile row
   const [f, setF] = useState(blank); const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
   const classOpts = (db.classes.length ? db.classes.map((c) => c.name) : [...new Set(db.students.map((s) => s.cls).filter(Boolean))]).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+  const toggleDisable = (p) => { const to = !p.disabled; if (window.confirm(to ? `Disable ${p.name || p.email}? They will be signed out and cannot log in until you enable the account again.` : `Enable ${p.name || p.email} again?`)) { setProfile(p.id, { disabled: to }); toast(to ? 'Account disabled' : 'Account enabled') } }
   const staffOf = (p) => db.staff.find((s) => s.id === p.teacher_id)
   const rows = db.profiles.filter((p) => !q || ((p.name || '') + p.email + p.role + (p.phone || '')).toLowerCase().includes(q.toLowerCase()))
 
@@ -155,12 +158,12 @@ export default function UsersPage() {
           const locked = !isSuper && p.role === 'super'
           return (
             <tr key={p.id} className="border-b border-slate-100">
-              <td className="td"><div className="font-semibold">{p.name || '—'}</div><div className="text-xs text-slate-500">{p.email}</div></td>
+              <td className="td"><div className="font-semibold">{p.name || '—'} {p.disabled && <Badge tone="red">Disabled</Badge>}</div><div className="text-xs text-slate-500">{p.email}</div></td>
               <td className="td text-xs">{p.phone || '—'}{p.cnic ? <div className="text-slate-400">{p.cnic}</div> : null}</td>
               <td className="td text-sm">{p.title || '—'}</td>
               <td className="td"><Badge tone={p.role === 'pending' ? 'amber' : 'blue'}>{ROLES.find((r) => r[0] === p.role)?.[1] || 'Pending'}</Badge></td>
               <td className="td text-xs">{(p.class_teacher_of || []).join(', ') || '—'}</td>
-              <td className="td">{!locked && <button className="btn-soft !py-1.5" onClick={() => openEdit(p)}><Pencil size={13} />Edit</button>}</td>
+              <td className="td">{!locked && <div className="flex gap-2"><button className="btn-soft !py-1.5" onClick={() => openEdit(p)}><Pencil size={13} />Edit</button>{p.id !== user.uid && <button className={`btn-soft !py-1.5 ${p.disabled ? '' : '!text-red-600'}`} onClick={() => toggleDisable(p)}><Ban size={13} />{p.disabled ? 'Enable' : 'Disable'}</button>}</div>}</td>
             </tr>)
         })}</tbody></TableWrap>
         {!rows.length && <Empty text="No accounts." />}

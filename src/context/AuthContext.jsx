@@ -9,7 +9,7 @@ async function loadProfile(session) {
   const { data, error } = await supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle()
   const p = data || {}
   const why = error ? 'Error: ' + error.message : data ? '' : 'No profile row found for this user id'
-  return { uid: session.user.id, email: session.user.email, name: p.name || session.user.email, title: p.title || '', role: p.role || 'pending', why, studentId: p.student_id || null, phone: p.phone || '', cnic: p.cnic || '', address: p.address || '', permissions: p.permissions || {}, classTeacherOf: p.class_teacher_of || [], teacherId: p.teacher_id || null }
+  return { uid: session.user.id, email: session.user.email, name: p.name || session.user.email, title: p.title || '', role: p.role || 'pending', disabled: !!p.disabled, why, studentId: p.student_id || null, phone: p.phone || '', cnic: p.cnic || '', address: p.address || '', permissions: p.permissions || {}, classTeacherOf: p.class_teacher_of || [], teacherId: p.teacher_id || null }
 }
 
 export function AuthProvider({ children }) {
@@ -27,7 +27,9 @@ export function AuthProvider({ children }) {
         if (alive) { setUser(u); setLoading(false) }
       }, 0)
     })
-    return () => { alive = false; sub.subscription.unsubscribe() }
+    // safety net: if the auth lock/network hangs, show the login page instead of loading forever
+    const guard = setTimeout(() => { if (alive) setLoading(false) }, 6000)
+    return () => { alive = false; clearTimeout(guard); sub.subscription.unsubscribe() }
   }, [])
 
   const login = async (email, password) => {

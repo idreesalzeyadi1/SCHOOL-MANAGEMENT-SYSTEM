@@ -7,6 +7,7 @@ import { printReportCards } from '../lib/print'
 import { school } from '../config'
 import { examLabel } from './marks'
 
+const ord = (n) => { const v = n % 100; return n + (['th', 'st', 'nd', 'rd'][(v - 20) % 10] || ['th', 'st', 'nd', 'rd'][v] || 'th') }
 // Results & Report Cards (Principal / Super Admin): pick exam + class, view every student's result, print report cards.
 export default function ReportCards() {
   const { db } = useData()
@@ -15,12 +16,17 @@ export default function ReportCards() {
   const [exam, setExam] = useState(''); const [cls, setCls] = useState('all'); const [q, setQ] = useState('')
   const ex = exam || exams[0] || ''
 
-  const cards = useMemo(() => db.students.filter((s) => (cls === 'all' || s.cls === cls) && (!q || (s.name + s.grn).toLowerCase().includes(q.toLowerCase()))).sort((a, b) => a.cls.localeCompare(b.cls) || a.roll - b.roll).map((s) => {
+  const cards = useMemo(() => { const all = db.students.slice().sort((a, b) => a.cls.localeCompare(b.cls) || a.roll - b.roll).map((s) => {
     const rows = db.markRows.filter((m) => m.studentId === s.id && m.submitted && m.exam === ex).map((m) => { const total = m.total || 100; const pct = (m.value / total) * 100; return { subject: m.subject, total, obtained: m.value, pct, grade: gradeOf(pct) } }).sort((a, b) => a.subject.localeCompare(b.subject))
     if (!rows.length) return null
     const sum = rows.reduce((a, r) => a + r.obtained, 0), max = rows.reduce((a, r) => a + r.total, 0), pct = (sum / max) * 100
     return { student: s, exam: examLabel(ex), rows, sum, max, pct, grade: gradeOf(pct), passed: rows.every((r) => r.pct >= school.passMark), attendance: attendanceStats(db, s.id).pct }
-  }).filter(Boolean), [db, ex, cls, q])
+  }).filter(Boolean)
+    // class position: rank by percentage inside the whole class (ties share a position), independent of filters
+    const byCls = {}; all.forEach((c) => { (byCls[c.student.cls] ||= []).push(c) })
+    Object.values(byCls).forEach((g) => g.forEach((c) => { c.position = 1 + g.filter((o) => o.pct > c.pct + 1e-9).length; c.classSize = g.length }))
+    return all.filter((c) => (cls === 'all' || c.student.cls === cls) && (!q || (c.student.name + c.student.grn).toLowerCase().includes(q.toLowerCase())))
+  }, [db, ex, cls, q])
 
   return (
     <>
@@ -32,10 +38,10 @@ export default function ReportCards() {
         <div className="flex items-end"><SearchBox className="w-full" value={q} onChange={setQ} placeholder="Search student or GRN…" /></div>
       </div>
       <Section pad={false}>
-        {cards.length ? <TableWrap><THead cols={['Student', 'Class', 'Subjects', 'Marks', 'Percentage', 'Grade', 'Result', '']} /><tbody>{cards.map((c) => (
+        {cards.length ? <TableWrap><THead cols={['Student', 'Class', 'Subjects', 'Marks', 'Percentage', 'Position', 'Grade', 'Result', '']} /><tbody>{cards.map((c) => (
           <tr key={c.student.id} className="border-b border-slate-100">
             <td className="td"><div className="flex items-center gap-3"><Avatar name={c.student.name} size={32} /><div><b>{c.student.name}</b><div className="text-xs text-slate-500">GRN-{c.student.grn} • Roll #{c.student.roll}</div></div></div></td>
-            <td className="td"><Badge tone="blue">{c.student.cls}</Badge></td><td className="td">{c.rows.length}</td><td className="td">{c.sum} / {c.max}</td><td className="td">{c.pct.toFixed(1)}%</td>
+            <td className="td"><Badge tone="blue">{c.student.cls}</Badge></td><td className="td">{c.rows.length}</td><td className="td">{c.sum} / {c.max}</td><td className="td">{c.pct.toFixed(1)}%</td><td className="td"><Badge tone={c.position === 1 ? 'amber' : 'slate'}>{ord(c.position)} / {c.classSize}</Badge></td>
             <td className="td"><Badge tone={gradeTone(c.grade)}>{c.grade}</Badge></td><td className="td"><Badge tone={c.passed ? 'green' : 'red'} dot>{c.passed ? 'Pass' : 'Fail'}</Badge></td>
             <td className="td"><button className="btn-soft !py-1.5" onClick={() => printReportCards([c], school.passMark)}><Printer size={13} />Report card</button></td>
           </tr>))}</tbody></TableWrap> : <Empty text={exams.length ? 'No results for this selection.' : 'No submitted mark sheets yet. Results appear after marks are submitted.'} />}

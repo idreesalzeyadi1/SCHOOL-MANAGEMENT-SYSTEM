@@ -16,15 +16,16 @@ create table if not exists public.profiles (
   teacher_id text,
   created_at timestamptz not null default now()
 );
+alter table public.profiles add column if not exists disabled boolean not null default false;
 alter table public.profiles enable row level security;
 
 create or replace function public.my_role() returns text
 language sql security definer set search_path = public stable as
-$$ select role from public.profiles where id = auth.uid() $$;
+$$ select case when disabled then 'disabled' else role end from public.profiles where id = auth.uid() $$;
 
 create or replace function public.my_student_id() returns text
 language sql security definer set search_path = public stable as
-$$ select student_id from public.profiles where id = auth.uid() $$;
+$$ select case when disabled then null else student_id end from public.profiles where id = auth.uid() $$;
 
 -- New auth user -> profile row. Very first user = super admin, everyone else waits for approval.
 create or replace function public.handle_new_user() returns trigger
@@ -62,6 +63,10 @@ declare
     'follow_ups',      jsonb_build_object('r', array['super','admin','frontdesk'], 'w', array['super','admin','frontdesk']),
     'gate_passes',     jsonb_build_object('r', array['super','admin','frontdesk'], 'w', array['super','admin','frontdesk']),
     'admissions',      jsonb_build_object('r', array['super','admin','frontdesk'], 'w', array['super','admin','frontdesk']),
+    'expenses',        jsonb_build_object('r', array['super','admin','accountant'], 'w', array['super','admin','accountant']),
+    'salaries',        jsonb_build_object('r', array['super','admin','accountant'], 'w', array['super','admin','accountant']),
+    'pay_scales',      jsonb_build_object('r', array['super','admin','accountant'], 'w', array['super','admin','accountant']),
+    'settings',        jsonb_build_object('r', everyone, 'w', array['super','admin']),
     'announcements',   jsonb_build_object('r', everyone, 'w', array['super','admin']),
     'exams',           jsonb_build_object('r', everyone, 'w', array['super','admin']),
     'calendar_events', jsonb_build_object('r', everyone, 'w', array['super','admin']),

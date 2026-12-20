@@ -77,7 +77,7 @@ export default function Layout({ role }) {
             </div>
           </div>
         </header>
-        <main className="flex-1 overflow-y-auto bg-paper"><div className="mx-auto max-w-[1400px] p-4 lg:p-6"><Outlet /></div></main>
+        <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-paper"><div className="mx-auto min-w-0 max-w-[1400px] p-3 sm:p-4 lg:p-6"><Outlet /></div></main>
       </div>
     </div>
   )

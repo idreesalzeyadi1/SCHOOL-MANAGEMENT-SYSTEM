@@ -1,3 +1,10 @@
+import IdCards from './idcards'
+import { Appointments } from './frontdesk'
+import { Students } from './principal'
+import StaffPage from './staff'
+import Payroll from './payroll'
+import Expenses from './expenses'
+import Announcements from './announcements'
 import { useState } from 'react'
 import { Link, Route } from 'react-router-dom'
 import { Building2, GraduationCap, ShieldCheck, UserCog, UserPlus, Briefcase } from 'lucide-react'
@@ -10,6 +17,8 @@ import AdmissionRequests from './admissions'
 import ClassesPage from './classes'
 import AdminMarks from './marks'
 import Results from './reportcards'
+import Promotion from './promotion'
+import AbsenceInsights from '../components/AbsenceInsights'
 import { school } from '../config'
 import { num, timeAgo, cn } from '../lib/utils'
 
@@ -25,7 +34,8 @@ function Dashboard() {
   return (
     <>
       <PageHeader eyebrow="Platform › Dashboard" title="Platform Overview" subtitle="Governance, accounts and school activity" actions={<><Link to="users" className="btn-soft"><UserPlus size={15} />Manage Users</Link><button className="btn-primary" onClick={() => setProv(true)}><Building2 size={15} />Add Campus</button></>} />
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <AbsenceInsights />
+      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
         <Stat label="Campuses" value={db.campuses.length} icon={Building2} serif />
         <Stat label="Student Roster" value={num(db.students.length)} icon={GraduationCap} serif />
         <Stat label="Faculty & Staff" value={num(db.staff.length)} icon={Briefcase} serif />
@@ -79,8 +89,22 @@ function Roles() {
 function Config({ title, subtitle, items }) {
   return <><PageHeader eyebrow="Platform" title={title} subtitle={subtitle} /><Section>{items.map(([a, b]) => <div key={a} className="flex items-center justify-between border-b border-slate-100 py-3 text-sm last:border-0"><span className="text-slate-500">{a}</span><b>{b}</b></div>)}<p className="mt-4 text-xs text-slate-400">These values come from the <code>.env</code> file of this deployment. Edit it and redeploy to change them.</p></Section></>
 }
-const AcademicConfig = () => <Config title="Academic Configuration" subtitle="Session, term and grading defaults." items={[['Academic session', school.session], ['Current term', school.term], ['Exam name', school.exam], ['Pass mark per subject', school.passMark], ['Minimum attendance %', school.minAttendance], ['Currency', school.currency]]} />
-const SystemSettings = () => <Config title="System Settings" subtitle="Deployment information." items={[['School name', school.name], ['Tagline', school.tagline], ['City', school.city || '—'], ['Database', import.meta.env.VITE_SUPABASE_URL ? new URL(import.meta.env.VITE_SUPABASE_URL).host : 'Not configured']]} />
+function SettingsForm({ title, subtitle, fields }) {
+  const { db, saveSettings } = useData(); const toast = useToast()
+  const [f, setF] = useState(() => Object.fromEntries(fields.map(([k]) => [k, school[k] ?? ''])))
+  const save = () => {
+    for (const [k, , t] of fields) if (t === 'number' && (f[k] === '' || isNaN(Number(f[k])))) return toast('Enter a valid number')
+    if (fields.some(([k]) => k === 'name') && !String(f.name).trim()) return toast('School name is required')
+    if (f.whatsapp && String(f.whatsapp).replace(/\D/g, '').length < 10) return toast('Enter a valid WhatsApp number')
+    saveSettings(Object.fromEntries(fields.map(([k, , t]) => [k, t === 'number' ? Number(f[k]) : String(f[k]).trim()]))); toast('Saved')
+  }
+  return <><PageHeader eyebrow="Platform" title={title} subtitle={subtitle} />
+    <Section><div className="grid gap-4 md:grid-cols-2">{fields.map(([k, label, t, hint]) => <Field key={k} label={label} hint={hint}><input className="input" type={t === 'number' ? 'number' : 'text'} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></Field>)}</div>
+      <div className="mt-5 flex justify-end"><button className="btn-primary" onClick={save}>Save changes</button></div>
+      <p className="mt-3 text-xs text-slate-400">Saved in the database — applies to the whole school immediately. (Defaults come from the .env file.)</p></Section></>
+}
+const AcademicConfig = () => <SettingsForm title="Academic Configuration" subtitle="Session, term and grading defaults." fields={[['session', 'Academic session', 'text', 'e.g. 2025–26'], ['term', 'Current term'], ['exam', 'Exam name', 'text', 'e.g. Mid-Term Examination'], ['passMark', 'Pass mark per subject (%)', 'number'], ['minAttendance', 'Minimum attendance %', 'number'], ['currency', 'Currency'], ['lateFee', 'Late fee after due date', 'number', 'Printed on fee vouchers'], ['bank', 'Bank / payment details', 'text', 'Printed on fee vouchers, e.g. HBL Model Town — A/C 0123456789']]} />
+const SystemSettings = () => <><SettingsForm title="System Settings" subtitle="School identity shown across the app and on printouts." fields={[['name', 'School name'], ['tagline', 'Tagline'], ['city', 'City'], ['principalName', 'Principal name', 'text', 'Printed under the signature on report cards'], ['whatsapp', 'School WhatsApp number', 'text', 'With country code, e.g. 923001234567']]} /><p className="mt-4 text-xs text-slate-500">Database: {import.meta.env.VITE_SUPABASE_URL ? new URL(import.meta.env.VITE_SUPABASE_URL).host : 'Not configured'}</p></>
 
 function Audit() {
   const { db } = useData()
@@ -91,5 +115,5 @@ function Backup() {
 }
 
 export default function SuperAdmin() {
-  return (<><Route index element={<Dashboard />} /><Route path="campuses" element={<Campuses />} /><Route path="admins" element={<Admins />} /><Route path="users" element={<UsersPage />} /><Route path="attendance" element={<Attendance />} /><Route path="admissions" element={<AdmissionRequests />} /><Route path="classes" element={<ClassesPage />} /><Route path="marks" element={<AdminMarks />} /><Route path="results" element={<Results />} /><Route path="roles" element={<Roles />} /><Route path="academic-config" element={<AcademicConfig />} /><Route path="settings" element={<SystemSettings />} /><Route path="audit" element={<Audit />} /><Route path="backup" element={<Backup />} /><Route path="security" element={<ProfilePage />} /></>)
+  return (<><Route index element={<Dashboard />} /><Route path="announcements" element={<Announcements />} /><Route path="students" element={<Students />} /><Route path="staff" element={<StaffPage />} /><Route path="payroll" element={<Payroll />} /><Route path="expenses" element={<Expenses />} /><Route path="appointments" element={<Appointments />} /><Route path="idcards" element={<IdCards />} /><Route path="promotion" element={<Promotion />} /><Route path="campuses" element={<Campuses />} /><Route path="admins" element={<Admins />} /><Route path="users" element={<UsersPage />} /><Route path="attendance" element={<Attendance />} /><Route path="admissions" element={<AdmissionRequests />} /><Route path="classes" element={<ClassesPage />} /><Route path="marks" element={<AdminMarks />} /><Route path="results" element={<Results />} /><Route path="roles" element={<Roles />} /><Route path="academic-config" element={<AcademicConfig />} /><Route path="settings" element={<SystemSettings />} /><Route path="audit" element={<Audit />} /><Route path="backup" element={<Backup />} /><Route path="security" element={<ProfilePage />} /></>)
 }

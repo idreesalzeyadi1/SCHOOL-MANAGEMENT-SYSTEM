@@ -41,13 +41,13 @@ export function PageHeader({ eyebrow, title, subtitle, actions, serif = true }) 
 }
 
 export const Stat = ({ label, value, sub, icon: Icon, tone = 'blue', badge, serif }) => (
-  <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={cn('card relative overflow-hidden p-5 before:absolute before:inset-x-0 before:top-0 before:h-1', tone === 'red' ? 'before:bg-red-500' : tone === 'green' ? 'before:bg-brand' : 'before:bg-accent')}>
+  <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={cn('card relative min-w-0 overflow-hidden p-3 sm:p-5 before:absolute before:inset-x-0 before:top-0 before:h-1', tone === 'red' ? 'before:bg-red-500' : tone === 'green' ? 'before:bg-brand' : 'before:bg-accent')}>
     <div className="flex items-start justify-between">
       <span className="label">{label}</span>
       {Icon && <span className={cn('flex h-8 w-8 items-center justify-center rounded-lg', tone === 'red' ? 'bg-red-50 text-red-600' : tone === 'green' ? 'bg-emerald-50 text-emerald-600' : 'bg-accent-soft text-accent-dark')}><Icon size={16} /></span>}
     </div>
     <div className="mt-3 flex items-baseline gap-2">
-      <span className={cn('text-3xl font-extrabold', tone === 'red' ? 'text-red-600' : tone === 'green' ? 'text-brand' : 'text-forest-900', serif && 'font-serif')}>{value}</span>
+      <span className={cn('text-2xl font-extrabold sm:text-3xl', tone === 'red' ? 'text-red-600' : tone === 'green' ? 'text-brand' : 'text-forest-900', serif && 'font-serif')}>{value}</span>
       {badge && <Badge tone="blue">{badge}</Badge>}
     </div>
     {sub && <div className="mt-2 border-t border-slate-100 pt-2 text-xs text-slate-500">{sub}</div>}
@@ -136,10 +136,10 @@ export function ToastProvider({ children }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="fixed bottom-5 right-5 z-[60] space-y-2">
+      <div className="fixed bottom-5 right-5 z-[100] space-y-2">
         <AnimatePresence>
           {items.map((t) => (
-            <motion.div key={t.id} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-2 rounded-xl bg-navy-900 px-4 py-3 text-sm font-medium text-white shadow-lg">
+            <motion.div key={t.id} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-2 rounded-xl bg-[#0b3d2e] ring-1 ring-white/10 px-4 py-3 text-sm font-medium text-white shadow-xl">
               <CheckCircle2 size={16} className="text-emerald-400" />{t.msg}
             </motion.div>
           ))}

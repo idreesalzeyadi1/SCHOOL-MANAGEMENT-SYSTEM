@@ -1,6 +1,13 @@
+import IdCards from './idcards'
+import { Appointments } from './frontdesk'
+import StaffPage from './staff'
+import Payroll from './payroll'
+import Expenses from './expenses'
+import Announcements from './announcements'
+import AbsenceInsights from '../components/AbsenceInsights'
 import { useState } from 'react'
 import { Link, Route, useNavigate, useSearchParams } from 'react-router-dom'
-import { Banknote, CalendarPlus, ClipboardCheck, DoorOpen, FileText, GraduationCap, Megaphone, Plus, Receipt, UserPlus, Users, Wallet, Building2, Printer } from 'lucide-react'
+import { Banknote, Pencil, CalendarPlus, ClipboardCheck, DoorOpen, FileText, GraduationCap, Megaphone, Plus, Receipt, UserPlus, Users, Wallet, Building2, Printer } from 'lucide-react'
 import { useData } from '../context/DataContext'
 import { useAuth } from '../context/AuthContext'
 import { Avatar, Badge, Field, Modal, PageHeader, Section, Stat, Tabs, TableWrap, THead, Progress, useToast } from '../components/ui'
@@ -12,6 +19,7 @@ import UsersPage from './users'
 import Attendance from './attendance'
 import AdmissionRequests from './admissions'
 import ClassesPage from './classes'
+import Promotion from './promotion'
 import BulkVouchers from './bulkvouchers'
 import Results from './reportcards'
 import AdminMarks from './marks'
@@ -43,7 +51,8 @@ function Dashboard() {
     <>
       <PageHeader serif={false} eyebrow="School › Dashboard" title="School Overview" subtitle={`Daily operations, academic progress and school activity for ${school.term}, ${school.session}.`}
         actions={<><button className="btn-soft" onClick={() => nav('attendance')}><ClipboardCheck size={15} />Attendance</button><button className="btn-soft" onClick={() => nav('fees')}><Banknote size={15} />Fee Ledger</button><button className="btn-primary" onClick={() => setStOpen(true)}><UserPlus size={15} />Add Student</button></>} />
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <AbsenceInsights />
+      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
         <Stat label="Total Enrolled" value={db.students.length} icon={Users} badge={`${classes.length} Sections`} sub={`${db.students.filter((s) => s.status === 'Enrolled').length} active`} />
         <Stat label="Teaching Faculty" value={db.staff.length} icon={GraduationCap} badge="Staff" sub={`${db.staff.filter((s) => s.status === 'On leave').length} on leave`} />
         <Stat label="Today's Attendance" value={rate == null ? '—' : rate.toFixed(1) + '%'} icon={ClipboardCheck} badge="Roll Call" sub={tAll ? <span><b className="text-emerald-700">{tP} In</b> • <b className="text-red-600">{tA} Abs</b></span> : 'No register submitted yet'} />
@@ -85,12 +94,13 @@ function Dashboard() {
   )
 }
 
-function Students() {
-  const { db, remove } = useData(); const [sp] = useSearchParams(); const [open, setOpen] = useState(false)
+export function Students() {
+  const { db, remove, log } = useData(); const [sp] = useSearchParams(); const [open, setOpen] = useState(false); const [edit, setEdit] = useState(null)
+  const del = (id) => { const s = db.students.find((x) => x.id === id); if (window.confirm(`Delete ${s?.name || 'this student'}? Their record is removed permanently (fee vouchers stay in the ledger).`)) { remove('students', id); log('Student deleted: ' + (s?.name || id), 'Registrar Office') } }
   return <><ListPage eyebrow="People" title="Students" subtitle={`${db.students.length} enrolled students`} rows={db.students} searchKeys={['name', 'grn', 'cls', 'father', 'phone']} addLabel="New admission" onAddClick={() => setOpen(true)} initialQ={sp.get('q')}
     cols={[{ h: 'Student', r: (s) => <div className="flex items-center gap-3"><Avatar name={s.name} size={32} /><div><b>{s.name}</b><div className="text-xs text-slate-500">GRN-{s.grn} • Roll #{s.roll}</div></div></div> }, { h: 'Class', r: (s) => <Badge tone="blue">{s.cls}</Badge> }, { h: 'Father', r: (s) => <div>{s.father}<div className="font-mono text-xs text-slate-500">{s.phone}</div></div> }, { h: 'Address', r: (s) => <span className="text-xs">{s.address || '—'}</span> }, { h: 'Monthly fee', r: (s) => (s.monthlyFee ? money(s.monthlyFee) : '—') }, { h: 'Status', r: (s) => <Badge tone="green" dot>{s.status}</Badge> }]}
-    onDelete={(id) => remove('students', id)} />
-    <StudentForm open={open} onClose={() => setOpen(false)} /></>
+    rowActions={(s) => <button title="Edit" className="rounded p-1.5 text-slate-400 hover:bg-emerald-50 hover:text-brand" onClick={() => setEdit(s)}><Pencil size={15} /></button>} onDelete={del} noConfirm />
+    <StudentForm open={open} onClose={() => setOpen(false)} /><StudentForm open={!!edit} editing={edit} onClose={() => setEdit(null)} /></>
 }
 const simple = (cfg) => function Page() {
   const { db, add, remove } = useData()
@@ -125,5 +135,5 @@ function Timetable() {
 }
 
 export default function Principal() {
-  return (<><Route index element={<Dashboard />} /><Route path="classes" element={<ClassesPage />} /><Route path="generate" element={<BulkVouchers />} /><Route path="subjects" element={<Subjects />} /><Route path="timetable" element={<Timetable />} /><Route path="calendar" element={<Calendar />} /><Route path="students" element={<Students />} /><Route path="staff" element={<Staff />} /><Route path="users" element={<UsersPage />} /><Route path="parents" element={<Parents />} /><Route path="attendance" element={<Attendance />} /><Route path="homework" element={<Homework />} /><Route path="materials" element={<Materials />} /><Route path="lessons" element={<Lessons />} /><Route path="exams" element={<Exams />} /><Route path="marks" element={<AdminMarks />} /><Route path="results" element={<Results />} /><Route path="admissions" element={<Admissions />} /><Route path="fees" element={<Fees />} /><Route path="profile" element={<ProfilePage />} /></>)
+  return (<><Route index element={<Dashboard />} /><Route path="announcements" element={<Announcements />} /><Route path="payroll" element={<Payroll />} /><Route path="expenses" element={<Expenses />} /><Route path="appointments" element={<Appointments />} /><Route path="idcards" element={<IdCards />} /><Route path="promotion" element={<Promotion />} /><Route path="classes" element={<ClassesPage />} /><Route path="generate" element={<BulkVouchers />} /><Route path="subjects" element={<Subjects />} /><Route path="timetable" element={<Timetable />} /><Route path="calendar" element={<Calendar />} /><Route path="students" element={<Students />} /><Route path="staff" element={<StaffPage />} /><Route path="users" element={<UsersPage />} /><Route path="parents" element={<Parents />} /><Route path="attendance" element={<Attendance />} /><Route path="homework" element={<Homework />} /><Route path="materials" element={<Materials />} /><Route path="lessons" element={<Lessons />} /><Route path="exams" element={<Exams />} /><Route path="marks" element={<AdminMarks />} /><Route path="results" element={<Results />} /><Route path="admissions" element={<Admissions />} /><Route path="fees" element={<Fees />} /><Route path="profile" element={<ProfilePage />} /></>)
 }

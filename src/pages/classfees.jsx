@@ -1,3 +1,4 @@
+import DuesReminders from '../components/DuesReminders'
 import { useMemo, useState } from 'react'
 import { Printer } from 'lucide-react'
 import { useData } from '../context/DataContext'
@@ -43,13 +44,13 @@ export default function ClassFees() {
   return (
     <>
       <PageHeader eyebrow="Fee Collection" title="Class-wise Fee Status" subtitle="Pick a class to see who has paid, who has not and who is overdue — then print the list."
-        actions={<><button className="btn-soft" onClick={printEveryClass} disabled={!classes.length}><Printer size={15} />Print every class</button><button className="btn-primary" onClick={printCurrent} disabled={!rows.length && !all.length}><Printer size={15} />Print this list</button></>} />
+        actions={<><DuesReminders defaultClass={cls === 'all' ? 'all' : cls} /><button className="btn-soft" onClick={printEveryClass} disabled={!classes.length}><Printer size={15} />Print every class</button><button className="btn-primary" onClick={printCurrent} disabled={!rows.length && !all.length}><Printer size={15} />Print this list</button></>} />
       <div className="card mb-5 grid gap-4 p-5 md:grid-cols-3">
         <label className="block"><span className="label mb-1.5 block">Class</span><select className="input" value={cls} onChange={(e) => setCls(e.target.value)}><option value="all">All classes</option>{classes.map((c) => <option key={c} value={c}>Class {c}</option>)}</select></label>
         <label className="block"><span className="label mb-1.5 block">Voucher period</span><select className="input" value={period} onChange={(e) => setPeriod(e.target.value)}><option value="all">All vouchers</option>{periods.map((p) => <option key={p}>{p}</option>)}</select></label>
         <div className="flex items-end"><SearchBox className="w-full" value={q} onChange={setQ} placeholder="Search student, GRN or father…" /></div>
       </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
         <Stat label="Students" value={sum.students} icon={Users} sub={`${sum.paidCount} fully paid`} />
         <Stat label="Total billed" value={money(sum.billed)} icon={Wallet} sub={`Collected ${money(sum.paid)}`} tone="green" />
         <Stat label="Outstanding" value={money(sum.bal)} icon={AlertTriangle} tone="red" sub={`${sum.unpaidCount} students unpaid`} />

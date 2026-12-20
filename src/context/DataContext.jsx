@@ -14,7 +14,7 @@ const TABLES = {
   visitors: 'visitors', appointments: 'appointments', followUps: 'follow_ups', announcements: 'announcements',
   exams: 'exams', calendar: 'calendar_events', campuses: 'campuses', admins: 'admins', staff: 'staff', classes: 'classes',
   subjects: 'subjects', parents: 'parents', homework: 'homework', materials: 'materials', lessonPlans: 'lesson_plans',
-  auditLogs: 'audit_logs', credentials: 'credentials', leaveRequests: 'leave_requests', gatePasses: 'gate_passes', admissions: 'admissions', timetable: 'timetable',
+  auditLogs: 'audit_logs', credentials: 'credentials', leaveRequests: 'leave_requests', gatePasses: 'gate_passes', admissions: 'admissions', timetable: 'timetable', settings: 'settings', expenses: 'expenses', salaries: 'salaries', payScales: 'pay_scales',
 }
 const empty = () => ({ ...Object.fromEntries(Object.keys(TABLES).map((k) => [k, []])), attendance: {}, marks: {}, markRows: [], profiles: [], loaded: false })
 const toRow = (r) => ({ id: r.id, ...(r.data || {}) })
@@ -51,6 +51,11 @@ export function DataProvider({ children }) {
   const [db, setDb] = useState(empty)
   const ref = useRef(db)
   ref.current = db
+  { // admin-editable overrides (Academic Configuration / System Settings) win over .env values
+    const c = db.settings.find((x) => x.id === 'config')
+    if (c) ['name', 'tagline', 'city', 'whatsapp', 'principalName', 'bank', 'session', 'term', 'exam', 'currency'].forEach((k) => { if (c[k]) school[k] = c[k] });
+    if (c) ['passMark', 'minAttendance', 'lateFee'].forEach((k) => { if (c[k] !== undefined && c[k] !== '' && !isNaN(Number(c[k]))) school[k] = Number(c[k]) })
+  }
   const uidKey = user?.uid
 
   const roleKey = user?.role
@@ -99,6 +104,11 @@ export function DataProvider({ children }) {
       },
       issueVoucher: ({ studentId, payable, label, term, due, items }) =>
         add('vouchers', { id: `VCH-${yr}-${pad(ref.current.vouchers.length + 1)}`, studentId, label, term, issue: today(), due, payable: Number(payable), paid: 0, items: items || [{ head: term || 'Fee', amount: Number(payable) }] }),
+      saveSettings: (vals) => {
+        const cur = ref.current.settings.find((x) => x.id === 'config')
+        if (cur) patch('settings', 'config', vals); else add('settings', { id: 'config', ...vals })
+        log('School settings updated', 'Administrator')
+      },
       issueVouchers: (list) => {
         const max = ref.current.vouchers.reduce((m, v) => Math.max(m, Number(String(v.id).split('-').pop()) || 0), 0)
         const rows = list.map((v, i) => ({ id: `VCH-${yr}-${pad(max + i + 1)}`, studentId: v.studentId, label: v.label, term: v.term, issue: today(), due: v.due, payable: Number(v.payable), paid: 0, items: v.items }))

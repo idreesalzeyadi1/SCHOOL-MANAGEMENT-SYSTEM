@@ -5,6 +5,12 @@ export const school = {
   tagline: e.VITE_SCHOOL_TAGLINE || 'School Management System',
   city: e.VITE_SCHOOL_CITY || '',
   logo: e.VITE_SCHOOL_LOGO || '', // e.g. /logo.png (put the file in /public)
+  whatsapp: e.VITE_SCHOOL_WHATSAPP || '', // school WhatsApp number, e.g. 923001234567
+  lateFee: Number(e.VITE_LATE_FEE) || 0, // extra amount printed as 'after due date' on fee vouchers
+  bank: e.VITE_BANK_DETAILS || '', // e.g. HBL, Model Town Branch — A/C 0123456789
+  waApi: String(e.VITE_WHATSAPP_API || '').toLowerCase() === 'on', // true when the server-side WhatsApp API is configured
+  principalName: e.VITE_PRINCIPAL_NAME || '',
+  signature: e.VITE_PRINCIPAL_SIGNATURE || '/pics/principalsign.png', // e.g. /pics/signature.png (file in /public/pics)
   session: e.VITE_ACADEMIC_SESSION || '2025–26',
   term: e.VITE_CURRENT_TERM || 'Term 1',
   exam: e.VITE_EXAM_NAME || 'Mid-Term Examination',

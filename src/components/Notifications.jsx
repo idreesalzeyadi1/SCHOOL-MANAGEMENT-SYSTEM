@@ -9,7 +9,7 @@ function build(role, db, user) {
   const n = []
   const t = today()
   const ann = [...db.announcements].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 5)
-  ann.forEach((a) => n.push({ id: 'ann-' + a.id, title: a.title, text: a.body || 'New announcement', at: a.at, to: role === 'student' ? 'announcements' : '' }))
+  ann.forEach((a) => n.push({ id: 'ann-' + a.id, title: a.title, text: a.body || 'New announcement', at: a.at, to: 'announcements' }))
   if (role === 'super') {
     const p = db.profiles.filter((x) => x.role === 'pending').length
     if (p) n.push({ id: 'pend-' + p, title: `${p} account(s) awaiting a role`, text: 'Open User Management to approve.', to: 'users' })

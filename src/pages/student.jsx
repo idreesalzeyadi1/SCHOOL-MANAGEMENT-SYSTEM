@@ -1,3 +1,4 @@
+import Announcements from './announcements'
 import { Link, Route, useNavigate } from 'react-router-dom'
 import { Download, FileText, Megaphone, Printer, Star, ClipboardCheck, ShieldCheck, Award, Target, CalendarCheck } from 'lucide-react'
 import { useData } from '../context/DataContext'
@@ -32,7 +33,7 @@ function Dashboard() {
     <>
       <PageHeader serif={false} eyebrow="Academic Portal › Classroom Desk" title={`Welcome back, ${me.name}`} subtitle={`Class ${me.cls} • Roll No. ${me.roll} • GRN-${me.grn} • Academic Session ${school.session}`}
         actions={<><button className="btn-soft" onClick={() => window.print()}><Printer size={15} />Print</button><button className="btn-primary" onClick={() => nav('exams')}><FileText size={15} />Examination Schedule</button></>} />
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
         <Stat label="Overall Attendance" value={st.pct == null ? '—' : st.pct.toFixed(1) + '%'} icon={ClipboardCheck} sub={st.total ? `${st.p} Present • ${st.l} Leaves • ${st.a} Absent` : 'No attendance recorded yet'} />
         <Stat label="Next Exam" value={<span className="text-xl">{upcoming[0]?.subject || '—'}</span>} icon={CalendarCheck} sub={upcoming[0] ? `${fmtDate(upcoming[0].date, { weekday: 'short', month: 'short', day: 'numeric' })} • ${upcoming[0].time || ''}` : 'No exam scheduled'} />
         <Stat label="Latest Result" value={rows.length ? t.pct.toFixed(1) + '%' : '—'} badge={rows.length ? 'Grade ' + gradeOf(t.pct) : null} icon={Star} sub={rows.length ? `${rows.length} subject(s) published` : 'No results published yet'} />
@@ -157,7 +158,7 @@ function Homework() {
   )
 }
 
-function Announcements() {
+function AnnouncementsOld() {
   const { db } = useData()
   return (<><PageHeader serif={false} title="Announcements" subtitle="Official notices from the school." /><div className="space-y-4">{db.announcements.map((n) => <div key={n.id} className="card p-5"><div className="flex items-center justify-between text-xs"><Badge tone="blue">{n.by}</Badge><span className="text-slate-400">{fmtDate(n.at)}</span></div><h3 className="mt-2 text-lg font-bold">{n.title}</h3><p className="mt-1 text-sm text-slate-600">{n.body}</p></div>)}{!db.announcements.length && <Section><Empty text="No announcements yet." /></Section>}</div></>)
 }

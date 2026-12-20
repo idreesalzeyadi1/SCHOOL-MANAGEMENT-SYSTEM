@@ -26,3 +26,27 @@ Copy the project, run `schema.sql` in that school's Supabase, change `.env`, dep
 - Access control is enforced in the database (Row Level Security in schema.sql).
 - Data tables are `id + jsonb` documents, so adding fields to forms needs no migration.
 - Never put the `service_role` key in `.env` or the frontend.
+
+## Automatic WhatsApp (no tab switching)
+
+"Send automatically" on the Attendance page sends absence notices from a Vercel serverless function (`api/send-whatsapp.js`), so the API token stays on the server. It does **not** work with `npm run dev` — only on the Vercel deployment (or `vercel dev`).
+
+Add these in **Vercel › Settings › Environment Variables** (no `VITE_` prefix!), then redeploy:
+
+Option A — Meta WhatsApp Cloud API (official)
+- `WHATSAPP_PROVIDER=meta`
+- `WHATSAPP_TOKEN` – permanent access token
+- `WHATSAPP_PHONE_ID` – phone number ID
+- `WHATSAPP_TEMPLATE` – name of an **approved** message template, `WHATSAPP_TEMPLATE_LANG` – e.g. `en`
+  Template body, e.g.: `Assalam o Alaikum, {{1}} (Class {{2}}) was absent from school on {{3}}. - {{4}}`
+
+Option D — WaAPI (waapi.app; link your own WhatsApp number by QR)
+- `WHATSAPP_PROVIDER=waapi`, `WAAPI_INSTANCE` (instance id), `WAAPI_TOKEN` (API token)
+
+Option C — Green API (link your own WhatsApp number by QR)
+- `WHATSAPP_PROVIDER=greenapi`, `GREENAPI_INSTANCE` (idInstance), `GREENAPI_TOKEN` (apiTokenInstance)
+
+Option B — UltraMsg gateway (plain text, easier)
+- `WHATSAPP_PROVIDER=ultramsg`, `ULTRAMSG_INSTANCE`, `ULTRAMSG_TOKEN`
+
+Finally set `VITE_WHATSAPP_API=on` (Vercel and `.env`) and redeploy. Never put the token in a `VITE_` variable or in the code.

@@ -1,3 +1,4 @@
+import ShareAttendance from '../components/ShareAttendance'
 import { useMemo, useState } from 'react'
 import { CheckCircle2, Lock, TrendingUp, UserX, CalendarX2 } from 'lucide-react'
 import { useData } from '../context/DataContext'
@@ -56,5 +57,5 @@ function Registers() {
 export default function AdminAttendance() {
   const { db } = useData()
   const classes = [...new Set([...db.students.map((s) => s.cls), ...db.classes.map((c) => c.name)].filter(Boolean))].sort()
-  return <><AttendanceSheet classes={classes} admin /><div className="mt-8"><Registers /></div></>
+  return <><AttendanceSheet classes={classes} admin /><div className="mt-8"><ShareAttendance /></div><div className="mt-8"><Registers /></div></>
 }

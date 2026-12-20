@@ -1,3 +1,4 @@
+import Announcements from './announcements'
 import { useMemo, useState } from 'react'
 import { Route, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { CalendarPlus, CheckCircle2, ClipboardList, DoorOpen, Eye, HelpCircle, LogOut, Phone, PhoneCall, Plus, Printer, Send, ShieldCheck, UserPlus, Users, FileText, IdCard, Bell } from 'lucide-react'
@@ -23,7 +24,7 @@ function Dashboard() {
     <>
       <PageHeader serif={false} title="Front Desk" subtitle="Admissions, enquiries, visitor tracking and dispatch operations."
         actions={<><button className="btn-soft" onClick={() => nav('enquiries')}><Plus size={15} />Add Enquiry</button><button className="btn-soft" onClick={() => nav('visitors')}><DoorOpen size={15} />Register Visitor</button><button className="btn-soft" onClick={() => nav('appointments')}><CalendarPlus size={15} />Schedule Appointment</button><button className="btn-primary" onClick={() => nav('new-admission')}><UserPlus size={15} />New Admission</button></>} />
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
         <Stat label="New Enquiries" value={db.enquiries.length} icon={HelpCircle} sub={<span className="text-emerald-600">↑ {db.enquiries.filter((e) => e.at === today()).length} today</span>} />
         <Stat label="Follow-ups Due" value={dueFU.length} icon={PhoneCall} tone="red" sub={<span className="text-red-600">due today or overdue</span>} />
         <Stat label="Today's Visitors" value={visToday.length} icon={Users} sub={<span className="text-brand">● {onCampus.length} on campus</span>} />
@@ -181,14 +182,14 @@ function Visitors() {
   )
 }
 
-function Appointments() {
+export function Appointments() {
   const { db, add, patch, remove } = useData(); const toast = useToast()
   const [open, setOpen] = useState(false); const [f, setF] = useState({ name: '', with: 'Principal', topic: '', date: today(), time: '10:00' })
   const days = [...new Set(db.appointments.map((a) => a.date))].sort()
   return (
     <>
       <PageHeader serif={false} title="Appointments" subtitle="Schedule and track parent and visitor meetings." actions={<button className="btn-primary" onClick={() => setOpen(true)}><CalendarPlus size={15} />Schedule Appointment</button>} />
-      <div className="space-y-5">{days.map((d) => <Section key={d} title={d === today() ? 'Today' : fmtDate(d, { weekday: 'long', month: 'short', day: 'numeric' })} pad={false}><TableWrap><THead cols={['Time', 'Visitor', 'Meeting with', 'Topic', 'Status', '']} /><tbody>{db.appointments.filter((a) => a.date === d).sort((a, b) => a.time.localeCompare(b.time)).map((a) => <tr key={a.id} className="border-b border-slate-100"><td className="td font-mono font-semibold text-brand">{a.time}</td><td className="td font-semibold">{a.name}</td><td className="td">{a.with}</td><td className="td text-slate-600">{a.topic}</td><td className="td"><select className="rounded-full border border-slate-200 bg-white px-2 py-1 text-xs font-semibold" value={a.status} onChange={(e) => patch('appointments', a.id, { status: e.target.value })}>{['Scheduled', 'Confirmed', 'Arrived / Waiting', 'Completed', 'Cancelled'].map((s) => <option key={s}>{s}</option>)}</select></td><td className="td"><button className="text-xs text-red-500" onClick={() => remove('appointments', a.id)}>Cancel</button></td></tr>)}</tbody></TableWrap></Section>)}</div>
+      <div className="space-y-5">{days.map((d) => <Section key={d} title={d === today() ? 'Today' : fmtDate(d, { weekday: 'long', month: 'short', day: 'numeric' })} pad={false}><TableWrap><THead cols={['Time', 'Visitor', 'Meeting with', 'Topic', 'Status', '']} /><tbody>{db.appointments.filter((a) => a.date === d).sort((a, b) => a.time.localeCompare(b.time)).map((a) => <tr key={a.id} className="border-b border-slate-100"><td className="td font-mono font-semibold text-brand">{a.time}</td><td className="td font-semibold">{a.name}</td><td className="td">{a.with}</td><td className="td text-slate-600">{a.topic}</td><td className="td"><select className="rounded-full border border-slate-200 bg-white px-2 py-1 text-xs font-semibold" value={a.status} onChange={(e) => patch('appointments', a.id, { status: e.target.value })}>{['Scheduled', 'Confirmed', 'Arrived / Waiting', 'Completed', 'Cancelled'].map((s) => <option key={s}>{s}</option>)}</select></td><td className="td"><button className="text-xs text-red-500" onClick={() => window.confirm('Delete this appointment?') && remove('appointments', a.id)}>Cancel</button></td></tr>)}</tbody></TableWrap></Section>)}</div>
       <Modal open={open} onClose={() => setOpen(false)} title="Schedule Appointment" footer={<button className="btn-primary" onClick={() => { if (!f.name || !f.topic) return toast('Fill name and topic'); add('appointments', { ...f, status: 'Scheduled' }); setOpen(false); toast('Appointment scheduled') }}>Save</button>}>
         <div className="grid gap-4 sm:grid-cols-2"><Field label="Visitor name" required><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field><Field label="Meeting with"><select className="input" value={f.with} onChange={(e) => setF({ ...f, with: e.target.value })}>{['Principal', 'VP Academics', 'Accounts Department', 'Admissions'].map((s) => <option key={s}>{s}</option>)}</select></Field><Field label="Date"><input className="input" type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field><Field label="Time"><input className="input" type="time" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></Field><div className="sm:col-span-2"><Field label="Topic" required><input className="input" value={f.topic} onChange={(e) => setF({ ...f, topic: e.target.value })} /></Field></div></div>
       </Modal>
@@ -238,5 +239,5 @@ function StudentSearch() {
 }
 
 export default function FrontDesk() {
-  return (<><Route index element={<Dashboard />} /><Route path="enquiries" element={<Enquiries />} /><Route path="new-admission" element={<NewAdmission />} /><Route path="visitors" element={<Visitors />} /><Route path="appointments" element={<Appointments />} /><Route path="student-search" element={<StudentSearch />} /><Route path="profile" element={<ProfilePage />} /></>)
+  return (<><Route path="announcements" element={<Announcements />} /><Route index element={<Dashboard />} /><Route path="enquiries" element={<Enquiries />} /><Route path="new-admission" element={<NewAdmission />} /><Route path="visitors" element={<Visitors />} /><Route path="appointments" element={<Appointments />} /><Route path="student-search" element={<StudentSearch />} /><Route path="profile" element={<ProfilePage />} /></>)
 }
