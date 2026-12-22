@@ -1,6 +1,7 @@
 import DuesReminders from '../components/DuesReminders'
 import { useMemo, useState } from 'react'
-import { Printer } from 'lucide-react'
+import { Printer, Download } from 'lucide-react'
+import { exportClassFees } from '../lib/exports'
 import { useData } from '../context/DataContext'
 import { Avatar, Badge, Empty, PageHeader, Progress, SearchBox, Section, Stat, Tabs, TableWrap, THead } from '../components/ui'
 import { money, today } from '../lib/utils'
@@ -20,7 +21,7 @@ function build(db, cls, period) {
     const overdue = vs.some((v) => v.payable > v.paid && v.due && v.due < t)
     const statusKey = !vs.length ? 'none' : bal <= 0 ? 'paid' : paid > 0 ? 'partial' : 'unpaid'
     const status = !vs.length ? 'No voucher' : bal <= 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Unpaid') + (overdue ? ' • Overdue' : '')
-    return { id: s.id, cls: s.cls, roll: s.roll, grn: s.grn, name: s.name, father: s.father, phone: s.phone, billed, paid, bal, overdue, statusKey, status }
+    return { id: s.id, cls: s.cls, roll: s.roll, grn: s.grn, name: s.name, photo: s.photo, father: s.father, phone: s.phone, billed, paid, bal, overdue, statusKey, status }
   })
 }
 const summarize = (rows) => ({
@@ -44,7 +45,7 @@ export default function ClassFees() {
   return (
     <>
       <PageHeader eyebrow="Fee Collection" title="Class-wise Fee Status" subtitle="Pick a class to see who has paid, who has not and who is overdue — then print the list."
-        actions={<><DuesReminders defaultClass={cls === 'all' ? 'all' : cls} /><button className="btn-soft" onClick={printEveryClass} disabled={!classes.length}><Printer size={15} />Print every class</button><button className="btn-primary" onClick={printCurrent} disabled={!rows.length && !all.length}><Printer size={15} />Print this list</button></>} />
+        actions={<><DuesReminders defaultClass={cls === 'all' ? 'all' : cls} /><button className="btn-soft" disabled={!all.length} onClick={() => exportClassFees(all, periodLabel).catch((e) => alert('Export failed: ' + e.message))}><Download size={15} />Export Excel</button><button className="btn-soft" onClick={printEveryClass} disabled={!classes.length}><Printer size={15} />Print every class</button><button className="btn-primary" onClick={printCurrent} disabled={!rows.length && !all.length}><Printer size={15} />Print this list</button></>} />
       <div className="card mb-5 grid gap-4 p-5 md:grid-cols-3">
         <label className="block"><span className="label mb-1.5 block">Class</span><select className="input" value={cls} onChange={(e) => setCls(e.target.value)}><option value="all">All classes</option>{classes.map((c) => <option key={c} value={c}>Class {c}</option>)}</select></label>
         <label className="block"><span className="label mb-1.5 block">Voucher period</span><select className="input" value={period} onChange={(e) => setPeriod(e.target.value)}><option value="all">All vouchers</option>{periods.map((p) => <option key={p}>{p}</option>)}</select></label>
@@ -62,7 +63,7 @@ export default function ClassFees() {
         {rows.length ? <TableWrap><THead cols={['Roll', 'Student', 'Class', 'Guardian', 'Billed', 'Paid', 'Balance', 'Status']} /><tbody>{rows.map((r) => (
           <tr key={r.id} className="border-b border-slate-100">
             <td className="td">#{r.roll}</td>
-            <td className="td"><div className="flex items-center gap-3"><Avatar name={r.name} size={32} tone={r.overdue ? 'red' : 'blue'} /><div><b>{r.name}</b><div className="text-xs text-slate-500">GRN-{r.grn}</div></div></div></td>
+            <td className="td"><div className="flex items-center gap-3"><Avatar name={r.name} photo={r.photo} size={32} tone={r.overdue ? 'red' : 'blue'} /><div><b>{r.name}</b><div className="text-xs text-slate-500">GRN-{r.grn}</div></div></div></td>
             <td className="td"><Badge tone="blue">{r.cls}</Badge></td>
             <td className="td text-sm">{r.father}<div className="font-mono text-xs text-slate-500">{r.phone}</div></td>
             <td className="td">{money(r.billed)}</td><td className="td text-emerald-700">{money(r.paid)}</td><td className="td font-bold">{money(r.bal)}</td>

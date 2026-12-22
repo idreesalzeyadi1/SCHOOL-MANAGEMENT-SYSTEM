@@ -41,7 +41,7 @@ export default function AdmissionRequests({ bare }) {
             <td className="td">{stateOf(a) === 'pending' ? <div className="flex gap-2"><button className="btn-primary !py-1.5" onClick={() => setSel(a)}><Check size={13} />Review & approve</button><button className="btn-soft !py-1.5" onClick={() => setRej(a)}><X size={13} />Reject</button></div> : <span className="text-xs text-slate-400">{a.reviewedBy ? 'by ' + a.reviewedBy : ''}</span>}</td>
           </tr>))}</tbody></TableWrap> : <Empty text={`No ${tab} admission requests.`} />}
       </Section>
-      <StudentForm open={!!sel} onClose={() => setSel(null)} title="Review admission request" initial={sel ? { name: sel.name, gender: sel.gender || 'Male', dob: sel.dob || '', cls: sel.cls, father: sel.father || '', phone: sel.phone || '', address: sel.address || '' } : undefined} onAdmitted={sel ? approve(sel) : undefined} />
+      <StudentForm open={!!sel} onClose={() => setSel(null)} title="Review admission request" initial={sel ? { name: sel.name, gender: sel.gender || 'Male', dob: sel.dob || '', cls: sel.cls, father: sel.father || '', phone: sel.phone || '', address: sel.address || '', photo: sel.photo || '' } : undefined} onAdmitted={sel ? approve(sel) : undefined} />
       <Modal open={!!rej} onClose={() => setRej(null)} title="Reject admission request" footer={<><button className="btn-soft" onClick={() => setRej(null)}>Cancel</button><button className="btn-primary" onClick={reject}>Reject request</button></>}>
         <Field label="Reason (shown to the front desk)"><input className="input" value={why} onChange={(e) => setWhy(e.target.value)} placeholder="e.g. Seats full / documents missing" /></Field>
       </Modal>

@@ -40,7 +40,7 @@ export default function ReportCards() {
       <Section pad={false}>
         {cards.length ? <TableWrap><THead cols={['Student', 'Class', 'Subjects', 'Marks', 'Percentage', 'Position', 'Grade', 'Result', '']} /><tbody>{cards.map((c) => (
           <tr key={c.student.id} className="border-b border-slate-100">
-            <td className="td"><div className="flex items-center gap-3"><Avatar name={c.student.name} size={32} /><div><b>{c.student.name}</b><div className="text-xs text-slate-500">GRN-{c.student.grn} • Roll #{c.student.roll}</div></div></div></td>
+            <td className="td"><div className="flex items-center gap-3"><Avatar name={c.student.name} photo={c.student.photo} size={32} /><div><b>{c.student.name}</b><div className="text-xs text-slate-500">GRN-{c.student.grn} • Roll #{c.student.roll}</div></div></div></td>
             <td className="td"><Badge tone="blue">{c.student.cls}</Badge></td><td className="td">{c.rows.length}</td><td className="td">{c.sum} / {c.max}</td><td className="td">{c.pct.toFixed(1)}%</td><td className="td"><Badge tone={c.position === 1 ? 'amber' : 'slate'}>{ord(c.position)} / {c.classSize}</Badge></td>
             <td className="td"><Badge tone={gradeTone(c.grade)}>{c.grade}</Badge></td><td className="td"><Badge tone={c.passed ? 'green' : 'red'} dot>{c.passed ? 'Pass' : 'Fail'}</Badge></td>
             <td className="td"><button className="btn-soft !py-1.5" onClick={() => printReportCards([c], school.passMark)}><Printer size={13} />Report card</button></td>

@@ -1,3 +1,4 @@
+import { exportStudents } from '../lib/exports'
 import IdCards from './idcards'
 import { Appointments } from './frontdesk'
 import StaffPage from './staff'
@@ -7,7 +8,7 @@ import Announcements from './announcements'
 import AbsenceInsights from '../components/AbsenceInsights'
 import { useState } from 'react'
 import { Link, Route, useNavigate, useSearchParams } from 'react-router-dom'
-import { Banknote, Pencil, CalendarPlus, ClipboardCheck, DoorOpen, FileText, GraduationCap, Megaphone, Plus, Receipt, UserPlus, Users, Wallet, Building2, Printer } from 'lucide-react'
+import { Banknote, Pencil, CalendarPlus, ClipboardCheck, DoorOpen, FileText, GraduationCap, Megaphone, Plus, Receipt, UserPlus, Users, Wallet, Building2, Printer, Download } from 'lucide-react'
 import { useData } from '../context/DataContext'
 import { useAuth } from '../context/AuthContext'
 import { Avatar, Badge, Field, Modal, PageHeader, Section, Stat, Tabs, TableWrap, THead, Progress, useToast } from '../components/ui'
@@ -95,10 +96,10 @@ function Dashboard() {
 }
 
 export function Students() {
-  const { db, remove, log } = useData(); const [sp] = useSearchParams(); const [open, setOpen] = useState(false); const [edit, setEdit] = useState(null)
+  const toast = useToast(); const { db, remove, log } = useData(); const [sp] = useSearchParams(); const [open, setOpen] = useState(false); const [edit, setEdit] = useState(null)
   const del = (id) => { const s = db.students.find((x) => x.id === id); if (window.confirm(`Delete ${s?.name || 'this student'}? Their record is removed permanently (fee vouchers stay in the ledger).`)) { remove('students', id); log('Student deleted: ' + (s?.name || id), 'Registrar Office') } }
-  return <><ListPage eyebrow="People" title="Students" subtitle={`${db.students.length} enrolled students`} rows={db.students} searchKeys={['name', 'grn', 'cls', 'father', 'phone']} addLabel="New admission" onAddClick={() => setOpen(true)} initialQ={sp.get('q')}
-    cols={[{ h: 'Student', r: (s) => <div className="flex items-center gap-3"><Avatar name={s.name} size={32} /><div><b>{s.name}</b><div className="text-xs text-slate-500">GRN-{s.grn} • Roll #{s.roll}</div></div></div> }, { h: 'Class', r: (s) => <Badge tone="blue">{s.cls}</Badge> }, { h: 'Father', r: (s) => <div>{s.father}<div className="font-mono text-xs text-slate-500">{s.phone}</div></div> }, { h: 'Address', r: (s) => <span className="text-xs">{s.address || '—'}</span> }, { h: 'Monthly fee', r: (s) => (s.monthlyFee ? money(s.monthlyFee) : '—') }, { h: 'Status', r: (s) => <Badge tone="green" dot>{s.status}</Badge> }]}
+  return <><ListPage eyebrow="People" title="Students" subtitle={`${db.students.length} enrolled students`} rows={db.students} searchKeys={['name', 'grn', 'cls', 'father', 'phone']} addLabel="New admission" onAddClick={() => setOpen(true)} actions={<button className="btn-soft" onClick={async () => { try { await exportStudents(db.students); toast('Excel downloaded — one sheet per class') } catch (e) { toast('Export failed: ' + e.message) } }}><Download size={15} />Export Excel</button>} initialQ={sp.get('q')}
+    cols={[{ h: 'Student', r: (s) => <div className="flex items-center gap-3"><Avatar name={s.name} photo={s.photo} size={32} /><div><b>{s.name}</b><div className="text-xs text-slate-500">GRN-{s.grn} • Roll #{s.roll}</div></div></div> }, { h: 'Class', r: (s) => <Badge tone="blue">{s.cls}</Badge> }, { h: 'Father', r: (s) => <div>{s.father}<div className="font-mono text-xs text-slate-500">{s.phone}</div></div> }, { h: 'Address', r: (s) => <span className="text-xs">{s.address || '—'}</span> }, { h: 'Monthly fee', r: (s) => (s.monthlyFee ? money(s.monthlyFee) : '—') }, { h: 'Status', r: (s) => <Badge tone="green" dot>{s.status}</Badge> }]}
     rowActions={(s) => <button title="Edit" className="rounded p-1.5 text-slate-400 hover:bg-emerald-50 hover:text-brand" onClick={() => setEdit(s)}><Pencil size={15} /></button>} onDelete={del} noConfirm />
     <StudentForm open={open} onClose={() => setOpen(false)} /><StudentForm open={!!edit} editing={edit} onClose={() => setEdit(null)} /></>
 }

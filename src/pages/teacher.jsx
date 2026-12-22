@@ -110,7 +110,7 @@ function MyStudents() {
   return (
     <>
       <PageHeader serif={false} eyebrow="Teacher Portal › My Students" title="My Students" subtitle="Students of your assigned classes." />
-      <Section pad={false}>{rows.length ? <TableWrap><THead cols={['Class', 'Roll', 'Student', 'Guardian', 'Contact']} /><tbody>{rows.map((s) => <tr key={s.id} className="border-b border-slate-100"><td className="td">{s.cls}</td><td className="td">#{s.roll}</td><td className="td"><div className="flex items-center gap-3"><Avatar name={s.name} size={32} /><b>{s.name}</b></div></td><td className="td">{s.father}</td><td className="td font-mono text-xs">{s.phone}</td></tr>)}</tbody></TableWrap> : <Empty text="No students in your classes yet." />}</Section>
+      <Section pad={false}>{rows.length ? <TableWrap><THead cols={['Class', 'Roll', 'Student', 'Guardian', 'Contact']} /><tbody>{rows.map((s) => <tr key={s.id} className="border-b border-slate-100"><td className="td">{s.cls}</td><td className="td">#{s.roll}</td><td className="td"><div className="flex items-center gap-3"><Avatar name={s.name} photo={s.photo} size={32} /><b>{s.name}</b></div></td><td className="td">{s.father}</td><td className="td font-mono text-xs">{s.phone}</td></tr>)}</tbody></TableWrap> : <Empty text="No students in your classes yet." />}</Section>
     </>
   )
 }

@@ -23,7 +23,9 @@ export const Badge = ({ tone = 'slate', children, dot, className }) => (
   </span>
 )
 
-export const Avatar = ({ name, size = 36, tone = 'blue' }) => (
+export const Avatar = ({ name, size = 36, tone = 'blue', photo }) => photo ? (
+  <img src={photo} alt={name} style={{ width: size, height: size }} className="shrink-0 rounded-full object-cover ring-1 ring-accent/40" />
+) : (
   <span style={{ width: size, height: size, fontSize: size * 0.36 }} className={cn('inline-flex shrink-0 items-center justify-center rounded-full font-bold', tone === 'red' ? 'bg-red-100 text-red-700' : 'bg-accent-soft text-[#8a5300] ring-1 ring-accent/40')}>{initials(name)}</span>
 )
 

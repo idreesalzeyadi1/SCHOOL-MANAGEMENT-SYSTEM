@@ -73,7 +73,7 @@ export default function Layout({ role }) {
             <button className="hidden rounded-lg p-2 text-slate-500 hover:bg-slate-100 sm:block"><HelpCircle size={18} /></button>
             <div className="flex items-center gap-2 border-l border-slate-200 pl-3">
               <div className="hidden text-right leading-tight sm:block"><div className="text-sm font-semibold">{user.name}</div><div className="text-[11px] text-slate-500">{user.title?.split('•')[0]}</div></div>
-              <Avatar name={user.name} />
+              <Avatar name={user.name} photo={user.photo || db.students.find((x) => x.id === user.studentId)?.photo} />
             </div>
           </div>
         </header>

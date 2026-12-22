@@ -9,7 +9,7 @@ async function loadProfile(session) {
   const { data, error } = await supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle()
   const p = data || {}
   const why = error ? 'Error: ' + error.message : data ? '' : 'No profile row found for this user id'
-  return { uid: session.user.id, email: session.user.email, name: p.name || session.user.email, title: p.title || '', role: p.role || 'pending', disabled: !!p.disabled, why, studentId: p.student_id || null, phone: p.phone || '', cnic: p.cnic || '', address: p.address || '', permissions: p.permissions || {}, classTeacherOf: p.class_teacher_of || [], teacherId: p.teacher_id || null }
+  return { uid: session.user.id, email: session.user.email, name: p.name || session.user.email, title: p.title || '', role: p.role || 'pending', disabled: !!p.disabled, why, studentId: p.student_id || null, phone: p.phone || '', cnic: p.cnic || '', address: p.address || '', permissions: p.permissions || {}, classTeacherOf: p.class_teacher_of || [], teacherId: p.teacher_id || null, photo: p.photo || '' }
 }
 
 export function AuthProvider({ children }) {

@@ -9,7 +9,7 @@ const Ctx = createContext(null)
 export const useData = () => useContext(Ctx)
 
 // app collection name -> Supabase table (each table: id text pk, data jsonb, created_at)
-const TABLES = {
+export const TABLES = {
   students: 'students', vouchers: 'vouchers', payments: 'payments', notes: 'ledger_notes', enquiries: 'enquiries',
   visitors: 'visitors', appointments: 'appointments', followUps: 'follow_ups', announcements: 'announcements',
   exams: 'exams', calendar: 'calendar_events', campuses: 'campuses', admins: 'admins', staff: 'staff', classes: 'classes',

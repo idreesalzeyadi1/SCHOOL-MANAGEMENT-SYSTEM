@@ -1,3 +1,4 @@
+import PhotoInput from '../components/PhotoInput'
 import Announcements from './announcements'
 import { useMemo, useState } from 'react'
 import { Route, useNavigate, useSearchParams, Link } from 'react-router-dom'
@@ -98,12 +99,12 @@ function Enquiries() {
 
 function NewAdmission() {
   const { db, patch, add } = useData(); const { user } = useAuth(); const toast = useToast()
-  const blank = { name: '', gender: 'Male', dob: '', cls: '', father: '', phone: '', address: '', prev: '', fromEnquiry: '' }
+  const blank = { name: '', gender: 'Male', dob: '', cls: '', father: '', phone: '', address: '', prev: '', photo: '', fromEnquiry: '' }
   const [f, setF] = useState(blank); const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const fill = (id) => { const e = db.enquiries.find((x) => x.id === id); if (e) setF({ ...f, fromEnquiry: id, name: e.student, father: e.parent, phone: e.phone, gender: e.gender || 'Male', prev: e.prev }); else setF({ ...f, fromEnquiry: '' }) }
   const submit = () => {
     if (!f.name || !f.cls || !f.father || !f.phone) return toast('Fill the required (*) fields')
-    add('admissions', { status: 'pending', name: f.name, gender: f.gender, dob: f.dob, cls: f.cls, father: f.father, phone: f.phone, address: f.address, prev: f.prev, fromEnquiry: f.fromEnquiry, requestedBy: user.name, at: today() })
+    add('admissions', { status: 'pending', name: f.name, gender: f.gender, dob: f.dob, cls: f.cls, father: f.father, phone: f.phone, address: f.address, prev: f.prev, photo: f.photo, fromEnquiry: f.fromEnquiry, requestedBy: user.name, at: today() })
     if (f.fromEnquiry) patch('enquiries', f.fromEnquiry, { status: 'Admission Pending', followNote: 'Sent to Principal for approval' })
     toast('Admission request sent to Principal / Super Admin for approval'); setF(blank)
   }
@@ -111,6 +112,7 @@ function NewAdmission() {
     <>
       <PageHeader serif={false} eyebrow="Institutional Admissions" title="New Admission" subtitle="Submit an admission request. The Principal / Super Admin will review and approve it before the student is enrolled." />
       <Section>
+        <div className="mb-4"><Field label="Student photo"><PhotoInput value={f.photo} onChange={(v) => setF((x) => ({ ...x, photo: v }))} /></Field></div>
         <div className="grid gap-4 md:grid-cols-3">
           <Field label="Pre-fill from enquiry"><select className="input" value={f.fromEnquiry} onChange={(e) => fill(e.target.value)}><option value="">— None —</option>{db.enquiries.filter((e) => e.status !== 'Admitted').map((e) => <option key={e.id} value={e.id}>{e.student} ({e.id})</option>)}</select></Field>
           <Field label="Student full name" required><input className="input" value={f.name} onChange={set('name')} /></Field>
@@ -207,7 +209,7 @@ function StudentSearch() {
     if (!target) return toast('Select a student first')
     if (!gp.reason || !gp.pickup) return toast('Reason and pickup person are required')
     const rec = { student: target.name, grn: target.grn, reason: gp.reason, pickup: gp.pickup, cnic4: gp.cnic4, by: user.name, at: new Date().toISOString() }
-    add('gatePasses', rec); printGatePass(rec); toast('Gate pass generated'); setGp({ reason: '', pickup: '', cnic4: '' })
+    add('gatePasses', rec); printGatePass({ ...rec, photo: target.photo }); toast('Gate pass generated'); setGp({ reason: '', pickup: '', cnic4: '' })
   }
   const classes = ['All', ...new Set(db.students.map((s) => s.cls.split('-')[0]))]
   return (
@@ -219,7 +221,7 @@ function StudentSearch() {
           <div className="mb-3 text-xs text-slate-500">{list.length} records shown • Active Roster</div>
           <div className="space-y-4">{list.map((s) => (
             <div key={s.id} className={cn('card overflow-hidden border-l-4 p-4', target?.id === s.id ? 'border-l-brand' : 'border-l-slate-200')}>
-              <div className="flex gap-4"><Avatar name={s.name} size={64} /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="font-serif text-xl font-bold">{s.name}</span><Badge tone="blue" className="font-mono">GRN-{s.grn}</Badge><Badge className="font-mono">Roll #{s.roll}</Badge></div><div className="text-sm text-slate-600">Class {s.cls}</div></div></div>
+              <div className="flex gap-4"><Avatar name={s.name} photo={s.photo} size={64} /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="font-serif text-xl font-bold">{s.name}</span><Badge tone="blue" className="font-mono">GRN-{s.grn}</Badge><Badge className="font-mono">Roll #{s.roll}</Badge></div><div className="text-sm text-slate-600">Class {s.cls}</div></div></div>
               <div className="mt-3 grid gap-3 rounded-xl bg-blue-50/60 p-3 text-sm sm:grid-cols-2"><div><div className="label">Father / Guardian</div><b>{s.father}</b><div className="font-mono text-xs text-brand">{s.phone}</div></div><div><div className="label">Admission No. (GRN)</div><b>{s.grn}</b></div></div>
               {s.medical && <div className="mt-2 text-xs text-slate-500">ⓘ {s.medical}</div>}
               <div className="mt-3 flex gap-2"><button className="btn-tint !py-1.5" onClick={() => toast(`Contact card: ${s.father} ${s.phone}`)}><FileText size={14} />Contact Card</button><button className="btn-primary !py-1.5" onClick={() => setSel(s)}><IdCard size={14} />Issue Gate Pass</button></div>

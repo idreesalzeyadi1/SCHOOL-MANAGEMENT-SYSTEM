@@ -36,7 +36,7 @@ export function printGatePass(gp) {
   if (!w) return
   w.document.write(`<html><body style="font-family:Arial;padding:28px"><h2 style="text-align:center">EARLY GATE PASS</h2>
   <p style="text-align:center;color:#64748b">${school.name}</p><hr/>
-  <p><b>Student:</b> ${gp.student} (GRN ${gp.grn})</p><p><b>Reason:</b> ${gp.reason}</p>
+  ${gp.photo ? `<img src="${gp.photo}" style="float:right;width:84px;height:105px;object-fit:cover;border:2px solid #0a4636;border-radius:6px;margin:0 0 8px 12px">` : ''}<p><b>Student:</b> ${gp.student} (GRN ${gp.grn})</p><p><b>Reason:</b> ${gp.reason}</p>
   <p><b>Picked up by:</b> ${gp.pickup} &nbsp; <b>CNIC last 4:</b> ${gp.cnic4 || '—'}</p>
   <p style="position:relative"><b>Authorized by:</b> ${gp.by} <span style="position:relative;display:inline-block;width:110px">${signImg(34)}</span></p><p><b>Time:</b> ${new Date(gp.at).toLocaleString()}</p>
   <script>window.onload=()=>window.print()</script></body></html>`)
@@ -76,50 +76,7 @@ export function printFeeReport({ sections, filterLabel, periodLabel }) {
 }
 
 // Report cards. cards: [{ student, exam, rows:[{subject,total,obtained,pct,grade}], sum, max, pct, grade, passed, attendance }]
-export function printReportCards(cards, passMark) {
-  const w = window.open('', '_blank', 'width=900,height=1000')
-  if (!w) return
-  const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
-  const pages = cards.map((c) => `
-  <section>
-    <div class="top"><h2>${esc(school.name.toUpperCase())}</h2><div class="s">${esc(school.tagline || '')}${school.city ? ' • ' + esc(school.city) : ''}</div><div class="t">REPORT CARD — ${esc(c.exam)}</div></div>
-    <table class="info"><tr><td><b>Student:</b> ${esc(c.student.name)}</td><td><b>Class:</b> ${esc(c.student.cls)}</td><td><b>Roll No:</b> ${esc(c.student.roll)}</td></tr>
-    <tr><td><b>GRN:</b> ${esc(c.student.grn)}</td><td><b>Guardian:</b> ${esc(c.student.father || '—')}</td><td><b>Session:</b> ${esc(school.session)}</td></tr></table>
-    <table class="m"><thead><tr><th>#</th><th>Subject</th><th class="n">Total</th><th class="n">Obtained</th><th class="n">%</th><th>Grade</th></tr></thead><tbody>
-    ${c.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.subject)}</td><td class="n">${r.total}</td><td class="n"><b>${r.obtained}</b></td><td class="n">${r.pct.toFixed(1)}</td><td>${r.grade}</td></tr>`).join('')}
-    <tr class="tt"><td></td><td>Grand Total</td><td class="n">${c.max}</td><td class="n">${c.sum}</td><td class="n">${c.pct.toFixed(1)}</td><td>${c.grade}</td></tr></tbody></table>
-    <table class="sum"><tr><td>Percentage<br><b>${c.pct.toFixed(1)}%</b></td><td>Class Position<br><b>${c.position ? c.position + ' / ' + c.classSize : '—'}</b></td><td>Overall Grade<br><b>${c.grade}</b></td><td>Attendance<br><b>${c.attendance == null ? '—' : Math.round(c.attendance) + '%'}</b></td><td>Result<br><b class="${c.passed ? 'ok' : 'bad'}">${c.passed ? 'PASS' : 'FAIL'}</b></td></tr></table>
-    <div class="note">Pass mark: ${passMark}% in every subject. Grading: A+ ≥ 90, A ≥ 80, B+ ≥ 70, B ≥ 60, C ≥ 50, D ≥ 40, F below 40.</div>
-    <div class="sig"><span>Class Teacher</span><span style="position:relative">${school.signature ? `<img src="${location.origin}${school.signature}" onerror="this.style.display='none'" style="position:absolute;bottom:100%;left:50%;transform:translateX(-50%);max-height:54px;max-width:160px">` : ''}Principal${school.principalName ? '<br><b>' + esc(school.principalName) + '</b>' : ''}</span><span>Parent / Guardian</span></div>
-  </section>`).join('')
-  w.document.write(`<html><head><title>Report Cards</title><style>
-  @page{size:A4;margin:14mm} body{font-family:Inter,Arial,sans-serif;color:#0f172a;margin:0;font-size:13px}
-  section{page-break-after:always;border:2px solid #0a4636;border-radius:10px;padding:22px;min-height:240mm;box-sizing:border-box} section:last-child{page-break-after:auto}
-  .top{text-align:center;border-bottom:3px solid #f5a524;padding-bottom:10px;margin-bottom:14px} h2{margin:0;font-size:22px;color:#0a4636;letter-spacing:.5px} .s{color:#64748b;font-size:12px;margin:2px 0 8px} .t{display:inline-block;background:#0a4636;color:#fff;padding:5px 16px;border-radius:99px;font-weight:700;font-size:12px;letter-spacing:.5px}
-  table{width:100%;border-collapse:collapse} .info td{padding:5px 4px;font-size:12.5px}
-  .m{margin-top:10px} .m th{background:#e3f4ea;border:1px solid #b7d3c6;padding:7px;text-align:left;font-size:12px} .m td{border:1px solid #d6e6dd;padding:7px}
-  .n{text-align:right} .tt td{background:#f2f6f3;font-weight:700}
-  .sum{margin:16px 0} .sum td{border:1px solid #b7d3c6;padding:9px;text-align:center;color:#475569;font-size:11.5px} .sum b{font-size:17px;color:#0f172a} .ok{color:#047857!important} .bad{color:#b91c1c!important}
-  .note{font-size:11px;color:#64748b} .sig{display:flex;justify-content:space-between;margin-top:70px} .sig span{border-top:1px solid #94a3b8;padding-top:4px;min-width:150px;text-align:center;color:#475569;font-size:12px}
-  </style></head><body>${pages}<script>window.onload=()=>window.print()</script></body></html>`)
-  w.document.close()
-}
 
-export function printAnnouncements(list) {
-  const w = window.open('', '_blank', 'width=820,height=900'); if (!w) return
-  const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
-  w.document.write(`<html><head><title>Announcements</title><style>
-  @page{size:A4;margin:16mm} body{font-family:Inter,Arial,sans-serif;color:#0f172a;font-size:14px}
-  .h{text-align:center;border-bottom:3px solid #f5a524;padding-bottom:10px;margin-bottom:18px} .h h1{margin:0;font-size:22px;color:#064e3b;letter-spacing:.5px} .h div{color:#64748b;font-size:12px}
-  .a{page-break-inside:avoid;margin-bottom:22px} .a h2{margin:6px 0;font-size:18px;color:#064e3b} .a .m{color:#64748b;font-size:12px} .a p{white-space:pre-wrap;line-height:1.6;margin:8px 0}
-  .t{display:inline-block;background:#fff4dc;color:#92520a;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700}
-  .sig{margin-top:50px;text-align:right;font-size:12px} .sig img{max-height:54px;display:block;margin-left:auto}
-  </style></head><body><div class="h"><h1>${esc(school.name.toUpperCase())}</h1><div>${esc(school.tagline)}${school.city ? ' • ' + esc(school.city) : ''}</div></div>
-  ${list.map((n) => `<div class="a"><span class="t">NOTICE</span><h2>${esc(n.title)}</h2><div class="m">${esc(fmtDate(n.at))}${n.by ? ' • ' + esc(n.by) : ''}</div><p>${esc(n.body)}</p></div>`).join('')}
-  <div class="sig">${school.signature ? `<img src="${location.origin}${school.signature}" onerror="this.style.display='none'">` : ''}<b>Principal</b>${school.principalName ? '<br>' + esc(school.principalName) : ''}</div>
-  <script>window.onload=()=>setTimeout(()=>window.print(),300)</script></body></html>`)
-  w.document.close()
-}
 
 // Generic A4 table report (expenses, payroll sheet …)
 export function printTable({ title, subtitle, cols, rows, summary = [] }) {
@@ -211,31 +168,133 @@ export function printFeeSlips(slips, history = {}, { single = true } = {}) {
 }
 
 // Student ID cards (CR80 size 85.6 x 54 mm), 10 per A4 page. Fronts first, then backs (mirrored per row for duplex printing).
+
+// ---------- shared print helpers ----------
+const escH = (v) => String(v ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
+const absUrl = (p) => !p ? '' : /^(https?:|data:)/.test(p) ? p : location.origin + (p.startsWith('/') ? '' : '/') + p
+const logoTag = (cls = '') => school.logo ? `<img class="${cls}" src="${escH(absUrl(school.logo))}" onerror="this.style.display='none'">` : ''
+const signBlock = (label = 'Principal', h = 52) => `<div class="sgb">${school.signature ? `<img src="${escH(absUrl(school.signature))}" onerror="this.style.display='none'" style="max-height:${h}px;max-width:170px">` : '<span style="height:' + h + 'px;display:block"></span>'}<div class="sgl"><b>${escH(label)}</b>${label === 'Principal' && school.principalName ? '<br>' + escH(school.principalName) : ''}</div></div>`
+const PRINT_BASE = '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact} body{margin:0;font-family:Inter,"Segoe UI",Arial,sans-serif;color:#0f172a}'
+const remarkFor = (p) => (p >= 80 ? 'Outstanding performance. Keep it up!' : p >= 65 ? 'Very good work. Keep improving.' : p >= 50 ? 'Satisfactory. More effort will bring better results.' : p >= 40 ? 'Fair. Needs regular practice and attention.' : 'Needs serious improvement and extra support.')
+
+export function printReportCards(cards, passMark) {
+  const w = window.open('', '_blank', 'width=900,height=1000')
+  if (!w) return
+  const esc = escH
+  const pages = cards.map((c) => `
+  <section><div class="in">
+    <div class="wm">${esc((school.name || '').toUpperCase())}</div>
+    <div class="top">${logoTag('lg')}<div class="tt"><h2>${esc(school.name.toUpperCase())}</h2><div class="s">${esc(school.tagline || '')}${school.city ? ' • ' + esc(school.city) : ''}</div></div><div class="lg2"></div></div>
+    <div class="title"><span>REPORT CARD</span><i>${esc(c.exam)} • Session ${esc(school.session)}</i></div>
+    <div class="idbox">
+      <div class="pic">${c.student.photo ? `<img src="${esc(c.student.photo)}" onerror="this.remove()">` : `<b>${esc((c.student.name || '?').trim()[0] || '?')}</b>`}</div>
+      <table class="info"><tr><td class="k">Student</td><td class="v">${esc(c.student.name)}</td><td class="k">Class</td><td class="v">${esc(c.student.cls)}</td></tr>
+      <tr><td class="k">Guardian</td><td class="v">${esc(c.student.father || '—')}</td><td class="k">Roll No.</td><td class="v">${esc(c.student.roll)}</td></tr>
+      <tr><td class="k">GRN</td><td class="v">${esc(c.student.grn)}</td><td class="k">Attendance</td><td class="v">${c.attendance == null ? '—' : Math.round(c.attendance) + '%'}</td></tr></table>
+    </div>
+    <table class="m"><thead><tr><th style="width:34px">#</th><th>Subject</th><th class="n">Total</th><th class="n">Obtained</th><th class="n">%</th><th class="c">Grade</th></tr></thead><tbody>
+    ${c.rows.map((r, i) => `<tr class="${r.pct < passMark ? 'low' : ''}"><td>${i + 1}</td><td>${esc(r.subject)}</td><td class="n">${r.total}</td><td class="n"><b>${r.obtained}</b></td><td class="n">${r.pct.toFixed(1)}</td><td class="c"><span class="gr g${esc(String(r.grade).replace('+', 'p'))}">${r.grade}</span></td></tr>`).join('')}
+    <tr class="tt2"><td></td><td>Grand Total</td><td class="n">${c.max}</td><td class="n">${c.sum}</td><td class="n">${c.pct.toFixed(1)}</td><td class="c">${c.grade}</td></tr></tbody></table>
+    <div class="sum"><div><span>Percentage</span><b>${c.pct.toFixed(1)}%</b></div><div><span>Class Position</span><b>${c.position ? c.position + ' / ' + c.classSize : '—'}</b></div><div><span>Overall Grade</span><b>${c.grade}</b></div><div class="res ${c.passed ? 'ok' : 'bad'}"><span>Result</span><b>${c.passed ? 'PASS' : 'FAIL'}</b></div></div>
+    <div class="rem"><b>Remarks:</b> ${esc(remarkFor(c.pct))}</div>
+    <div class="note">Pass mark: ${passMark}% in every subject &nbsp;•&nbsp; Grading: A+ ≥ 90 &nbsp; A ≥ 80 &nbsp; B+ ≥ 70 &nbsp; B ≥ 60 &nbsp; C ≥ 50 &nbsp; D ≥ 40 &nbsp; F below 40</div>
+    <div class="sigs"><div class="sgb"><span style="height:52px;display:block"></span><div class="sgl"><b>Class Teacher</b></div></div>${signBlock('Principal')}</div>
+    <div class="ft">${esc(school.name)}${school.whatsapp ? ' • ' + esc(school.whatsapp) : ''} • Computer generated report card</div>
+  </div></section>`).join('')
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Report Cards</title><style>
+  @page{size:A4;margin:8mm} ${PRINT_BASE}
+  section{page-break-after:always;border:2.2mm solid #0a4636;padding:1.2mm;height:281mm;position:relative} section:last-child{page-break-after:auto}
+  .in{border:.5mm solid #f5a524;height:100%;position:relative;padding:7mm 9mm 5mm;overflow:hidden;display:flex;flex-direction:column}
+  .wm{position:absolute;left:-10mm;right:-10mm;top:48%;transform:rotate(-28deg);text-align:center;font-size:34pt;font-weight:900;color:#0a4636;opacity:.045;letter-spacing:2mm;pointer-events:none;white-space:nowrap}
+  .top{display:flex;align-items:center;gap:5mm;padding-bottom:4mm;border-bottom:.8mm solid #f5a524;position:relative} .top .lg{height:18mm;width:18mm;object-fit:contain} .lg2{width:18mm;flex:none} .top .lg:not([src]){display:none}
+  .tt{flex:1;text-align:center} h2{margin:0;font-size:19pt;color:#0a4636;letter-spacing:.6px;line-height:1.1} .s{color:#64748b;font-size:9.5pt;margin-top:1mm}
+  .title{margin:4mm 0 4mm;text-align:center;position:relative} .title span{display:inline-block;background:#0a4636;color:#fff;padding:2mm 10mm;border-radius:99px;font-weight:800;font-size:11pt;letter-spacing:1.5px;border:.6mm solid #f5a524} .title i{display:block;margin-top:2mm;color:#92520a;font-style:normal;font-weight:700;font-size:9.5pt;letter-spacing:.5px}
+  .idbox{display:flex;gap:5mm;align-items:center;border:.35mm solid #b7d3c6;background:#f4faf6;border-radius:3mm;padding:3.5mm 4mm;position:relative}
+  .pic{width:25mm;height:31mm;border-radius:2mm;border:.7mm solid #0a4636;background:#e3f4ea;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;color:#0a4636;font-size:24pt} .pic img{width:100%;height:100%;object-fit:cover}
+  table{width:100%;border-collapse:collapse} .info td{padding:1.6mm 2mm;font-size:10pt} .info .k{color:#64748b;font-size:8.5pt;text-transform:uppercase;letter-spacing:.4px;width:21mm} .info .v{font-weight:700;color:#0f172a}
+  .m{margin-top:5mm;position:relative} .m th{background:#0a4636;color:#fff;padding:2.2mm 3mm;text-align:left;font-size:9.5pt;letter-spacing:.3px} .m td{border-bottom:.3mm solid #d6e6dd;padding:2.4mm 3mm;font-size:10.5pt} .m tbody tr:nth-child(even) td{background:#f4faf6} .m tr.low td{color:#b91c1c}
+  .n{text-align:right} .c{text-align:center} .m th.n{text-align:right} .m th.c{text-align:center}
+  .gr{display:inline-block;min-width:8mm;padding:.6mm 2mm;border-radius:99px;font-weight:800;font-size:9pt;background:#e3f4ea;color:#0a4636} .gF{background:#fee2e2;color:#b91c1c} .gD{background:#ffedd5;color:#9a3412}
+  .tt2 td{background:#fff4dc!important;font-weight:800;border-top:.6mm solid #f5a524;border-bottom:.6mm solid #f5a524!important;font-size:11pt!important}
+  .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin-top:5mm;position:relative} .sum div{border:.4mm solid #b7d3c6;border-top:1.2mm solid #0a4636;border-radius:2mm;text-align:center;padding:2.5mm 1mm;background:#fff} .sum span{display:block;color:#64748b;font-size:8pt;text-transform:uppercase;letter-spacing:.5px} .sum b{font-size:15pt;color:#0f172a} .sum .res.ok{border-top-color:#047857;background:#ecfdf5} .sum .res.ok b{color:#047857} .sum .res.bad{border-top-color:#b91c1c;background:#fef2f2} .sum .res.bad b{color:#b91c1c}
+  .rem{margin-top:5mm;padding:3mm 4mm;border-left:1.2mm solid #f5a524;background:#fffaf0;font-size:10pt;position:relative} .note{margin-top:3mm;font-size:8pt;color:#64748b;position:relative}
+  .sigs{margin-top:auto;display:flex;justify-content:space-between;padding:0 6mm;position:relative} .sgb{text-align:center;min-width:50mm} .sgb img{display:block;margin:0 auto 1mm} .sgl{border-top:.4mm solid #475569;padding-top:1.5mm;font-size:9.5pt;color:#334155}
+  .ft{margin-top:5mm;text-align:center;font-size:7.5pt;color:#94a3b8;border-top:.3mm dashed #cbd5e1;padding-top:2mm}
+  </style></head><body>${pages}<script>window.onload=()=>setTimeout(()=>window.print(),400)</script></body></html>`)
+  w.document.close()
+}
+
+export function printAnnouncements(list) {
+  const w = window.open('', '_blank', 'width=820,height=1000'); if (!w) return
+  const esc = escH
+  const pages = list.map((n) => `<section><div class="in">
+    <div class="wm">${esc((school.name || '').toUpperCase())}</div>
+    <div class="top">${logoTag('lg')}<div class="tt"><h1>${esc(school.name.toUpperCase())}</h1><div class="s">${esc(school.tagline || '')}${school.city ? ' • ' + esc(school.city) : ''}</div></div><div class="lg2"></div></div>
+    <div class="tag"><span>OFFICIAL NOTICE</span></div>
+    <div class="meta"><div><b>Date:</b> ${esc(fmtDate(n.at))}</div><div><b>Issued by:</b> ${esc(n.by || 'Administration')}</div></div>
+    <h2>${esc(n.title)}</h2>
+    <div class="bar"></div>
+    <p>${esc(n.body)}</p>
+    <div class="sg">${signBlock('Principal')}</div>
+    <div class="ft">${esc(school.name)}${school.whatsapp ? ' • ' + esc(school.whatsapp) : ''}${school.city ? ' • ' + esc(school.city) : ''}</div>
+  </div></section>`).join('')
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Announcements</title><style>
+  @page{size:A4;margin:8mm} ${PRINT_BASE}
+  section{page-break-after:always;border:2.2mm solid #0a4636;padding:1.2mm;min-height:281mm;display:flex} section:last-child{page-break-after:auto}
+  .in{border:.5mm solid #f5a524;flex:1;position:relative;padding:8mm 14mm 6mm;display:flex;flex-direction:column;overflow:hidden}
+  .wm{position:absolute;left:-10mm;right:-10mm;top:48%;transform:rotate(-28deg);text-align:center;font-size:36pt;font-weight:900;color:#0a4636;opacity:.04;letter-spacing:2mm;white-space:nowrap}
+  .top{display:flex;align-items:center;gap:5mm;padding-bottom:5mm;border-bottom:.8mm solid #f5a524;position:relative} .lg{height:20mm;width:20mm;object-fit:contain} .lg2{width:20mm;flex:none} .tt{flex:1;text-align:center}
+  h1{margin:0;font-size:21pt;color:#0a4636;letter-spacing:.6px;line-height:1.1} .s{color:#64748b;font-size:10pt;margin-top:1mm}
+  .tag{text-align:center;margin:7mm 0 5mm;position:relative} .tag span{display:inline-block;background:#0a4636;color:#fff;padding:2mm 9mm;border-radius:99px;font-weight:800;font-size:10.5pt;letter-spacing:1.6px;border:.6mm solid #f5a524}
+  .meta{display:flex;justify-content:space-between;font-size:10pt;color:#475569;border-bottom:.3mm dashed #cbd5e1;padding-bottom:3mm;position:relative}
+  h2{margin:7mm 0 3mm;font-size:19pt;color:#0a4636;text-align:center;line-height:1.25;position:relative} .bar{height:1mm;width:30mm;background:#f5a524;border-radius:9px;margin:0 auto 7mm;position:relative}
+  p{white-space:pre-wrap;line-height:1.85;font-size:12.5pt;margin:0;text-align:justify;position:relative;color:#1e293b}
+  .sg{margin-top:auto;padding-top:22mm;display:flex;justify-content:flex-end;position:relative} .sgb{text-align:center;min-width:55mm} .sgb img{display:block;margin:0 auto 1mm} .sgl{border-top:.4mm solid #475569;padding-top:1.5mm;font-size:10pt;color:#334155}
+  .ft{margin-top:8mm;text-align:center;font-size:8pt;color:#94a3b8;border-top:.3mm dashed #cbd5e1;padding-top:2.5mm;position:relative}
+  </style></head><body>${pages}<script>window.onload=()=>setTimeout(()=>window.print(),400)</script></body></html>`)
+  w.document.close()
+}
+
+// Vertical CR80 ID card (54 x 86 mm), 9 per A4 page: fronts, then mirrored backs for double-sided printing.
 export function printIdCards(students) {
   const w = window.open('', '_blank', 'width=1000,height=900'); if (!w) return false
-  const esc = (v) => String(v ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
-  Promise.all(students.map((s) => QRCode.toString(`${school.name}|GRN ${s.grn}|${s.name}|${s.cls}`, { type: 'svg', margin: 0, width: 56 }))).then((qrs) => {
+  const esc = escH
+  Promise.all(students.map((s) => QRCode.toString(`${school.name}|GRN ${s.grn}|${s.name}|${s.cls}`, { type: 'svg', margin: 0, width: 80, color: { dark: '#0a3d2e', light: '#ffffff' } }))).then((qrs) => {
     const init = (n) => (String(n || '?').trim().split(/\s+/).slice(0, 2).map((x) => x[0]).join('')).toUpperCase()
-    const front = (s, i) => `<div class="id f"><div class="hd">${school.logo ? `<img src="${esc(school.logo)}" onerror="this.style.display='none'">` : ''}<div><b>${esc(school.name.toUpperCase())}</b><small>${esc(school.tagline || 'Student Identity Card')}</small></div></div>
-      <div class="bd"><div class="ph">${s.photo ? `<img src="${esc(s.photo)}" onerror="this.remove()">` : esc(init(s.name))}</div>
-      <div class="in"><div class="nm">${esc(s.name)}</div><table><tr><td>Class</td><td>${esc(s.cls)}</td></tr><tr><td>GRN</td><td>${esc(s.grn)}</td></tr><tr><td>Roll No.</td><td>${esc(s.roll)}</td></tr><tr><td>Guardian</td><td>${esc(s.father)}</td></tr></table></div></div>
-      <div class="ft"><span>Session ${esc(school.session)}</span><span class="sgn" style="position:relative">${school.signature ? `<img src="${location.origin}${school.signature}" onerror="this.style.display='none'" style="position:absolute;bottom:100%;left:50%;transform:translateX(-50%);max-height:16px;max-width:60px">` : ''}Principal</span></div></div>`
-    const back = (s, i) => `<div class="id b"><div class="bt">STUDENT IDENTITY CARD</div><div class="tx">This card is the property of ${esc(school.name)}. It must be carried inside the school premises. If found, please return it to the school office${school.city ? ' in ' + esc(school.city) : ''}.</div>
-      <div class="bm"><div class="qr">${qrs[i]}</div><div class="ct"><b>Contact</b><div>${esc(school.whatsapp ? '+' + school.whatsapp.replace(/\D/g, '') : '')}</div><div>Phone on record: ${esc(s.phone || '—')}</div><div>${esc(s.address || '')}</div></div></div></div>`
+    const bgFront = `<svg class="bg" viewBox="0 0 54 86" preserveAspectRatio="none"><rect width="54" height="86" fill="#fff"/><path d="M0,21 C14,23 41,31 54,47 L54,52 C41,36 14,28 0,27 Z" fill="#f5a524"/><path d="M0,27 C14,28 41,36 54,52 L54,86 L0,86 Z" fill="#0a3d2e"/><path d="M0,29.5 C14,30.5 41,38.5 54,54.5" fill="none" stroke="#12804f" stroke-width=".35"/></svg>`
+    const bgBack = `<svg class="bg" viewBox="0 0 54 86" preserveAspectRatio="none"><rect width="54" height="86" fill="#fff"/><path d="M0,15 C8,31 34,37 54,23 L54,27 C34,41 8,35 0,20 Z" fill="#f5a524"/><path d="M0,20 C8,35 34,41 54,27 L54,86 L0,86 Z" fill="#0a3d2e"/></svg>`
+    const front = (s, i) => `<div class="id">${bgFront}
+      <div class="brand">${logoTag('bl')}<div class="bn">${esc(school.name.toUpperCase())}</div><div class="bt">${esc(school.tagline || 'Student Identity Card')}</div></div>
+      <div class="ph">${s.photo ? `<img src="${esc(s.photo)}" onerror="this.remove()">` : `<span>${esc(init(s.name))}</span>`}</div>
+      <div class="nm">${esc(s.name)}</div><div class="cl">Class ${esc(s.cls)}</div>
+      <table class="dt"><tr><td>GRN</td><td>: ${esc(s.grn)}</td></tr><tr><td>Roll No</td><td>: ${esc(s.roll)}</td></tr><tr><td>Guardian</td><td>: ${esc(s.father || '—')}</td></tr><tr><td>Phone</td><td>: ${esc(s.phone || '—')}</td></tr></table>
+      <div class="qr">${qrs[i]}</div><div class="sc">SCAN HERE</div>
+      <div class="fs">Session ${esc(school.session)}</div></div>`
+    const back = (s) => `<div class="id">${bgBack}
+      <div class="bk">${logoTag('bl2')}<div class="bn2">${esc(school.name.toUpperCase())}</div><div class="bt2">${esc(school.tagline || '')}</div></div>
+      <div class="tc"><div class="th">TERMS AND CONDITIONS</div><ul><li>This card is the property of ${esc(school.name)}.</li><li>It must be carried inside the school premises.</li><li>If found, please return it to the school office${school.city ? ' in ' + esc(school.city) : ''}.</li><li>Not transferable. Report loss immediately.</li></ul></div>
+      <div class="ct">${school.whatsapp ? `<div><b>Office:</b> +${esc(String(school.whatsapp).replace(/\D/g, ''))}</div>` : ''}${s.address ? `<div><b>Address:</b> ${esc(s.address)}</div>` : ''}</div>
+      <div class="sgx">${school.signature ? `<img src="${esc(absUrl(school.signature))}" onerror="this.style.display='none'">` : ''}<div class="sl">Principal${school.principalName ? ' • ' + esc(school.principalName) : ''}</div></div></div>`
     const chunk = (a, n) => a.reduce((o, x, i) => (i % n ? o[o.length - 1].push(x) : o.push([x]), o), [])
-    const pages = chunk(students.map((s, i) => ({ s, i })), 10).map((g) => {
-      const mir = chunk(g, 2).flatMap((r) => (r.length === 2 ? [r[1], r[0]] : [r[0]]))
-      return `<div class="pg">${g.map((x) => front(x.s, x.i)).join('')}</div><div class="pg">${mir.map((x) => back(x.s, x.i)).join('')}</div>`
+    const pages = chunk(students.map((s, i) => ({ s, i })), 9).map((g) => {
+      const mir = chunk(g, 3).flatMap((r) => r.slice().reverse())
+      return `<div class="pg">${g.map((x) => front(x.s, x.i)).join('')}</div><div class="pg">${mir.map((x) => back(x.s)).join('')}</div>`
     }).join('')
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>ID Cards</title><style>
-    @page{size:A4;margin:6mm 9mm} *{box-sizing:border-box} body{margin:0;font-family:Inter,Arial,sans-serif;color:#0f172a}
-    .pg{display:grid;grid-template-columns:repeat(2,85.6mm);grid-auto-rows:54mm;gap:4mm 6mm;justify-content:center;page-break-after:always;padding-top:2mm} .pg:last-child{page-break-after:auto}
-    .id{width:85.6mm;height:54mm;border-radius:3.5mm;overflow:hidden;border:.3mm solid #cbd5e1;display:flex;flex-direction:column;background:#fff}
-    .hd{background:linear-gradient(135deg,#064e3b,#12804f);color:#fff;padding:2mm 3mm;display:flex;gap:2mm;align-items:center;border-bottom:1mm solid #f5a524} .hd img{height:8mm;width:8mm;object-fit:contain;background:#fff;border-radius:50%} .hd b{font-size:8.5pt;display:block;line-height:1.1} .hd small{font-size:5.5pt;opacity:.85}
-    .bd{flex:1;display:flex;gap:3mm;padding:2.5mm 3mm} .ph{width:20mm;height:24mm;border-radius:2mm;background:#e6f4ec;border:.3mm solid #12804f;color:#12804f;font-weight:800;font-size:16pt;display:flex;align-items:center;justify-content:center;overflow:hidden} .ph img{width:100%;height:100%;object-fit:cover}
-    .in{flex:1;min-width:0} .nm{font-weight:800;font-size:9.5pt;color:#064e3b;margin-bottom:1mm;line-height:1.1} table{border-collapse:collapse;width:100%} td{font-size:6.8pt;padding:.4mm 0} td:first-child{color:#64748b;width:14mm} td:last-child{font-weight:700}
-    .ft{display:flex;justify-content:space-between;padding:1mm 3mm 1.6mm;font-size:6pt;color:#475569;background:#f8fafc;border-top:.3mm solid #e2e8f0} .sgn{border-top:.2mm solid #94a3b8;padding:0 3mm}
-    .b .bt{background:#064e3b;color:#fff;text-align:center;font-weight:800;font-size:7.5pt;padding:2mm;letter-spacing:.5mm;border-bottom:1mm solid #f5a524} .b .tx{padding:2.5mm 3.5mm;font-size:6.6pt;line-height:1.45;color:#334155} .bm{margin-top:auto;display:flex;gap:3mm;padding:2mm 3.5mm 3mm;align-items:center} .qr svg{width:15mm;height:15mm} .ct{font-size:6.5pt;color:#334155;line-height:1.4}
+    @page{size:A4;margin:8mm} ${PRINT_BASE}
+    .pg{display:grid;grid-template-columns:repeat(3,54mm);grid-auto-rows:86mm;gap:5mm 6mm;justify-content:center;align-content:start;page-break-after:always} .pg:last-child{page-break-after:auto}
+    .id{width:54mm;height:86mm;position:relative;overflow:hidden;border-radius:3mm;border:.25mm solid #cbd5e1;background:#fff}
+    .bg{position:absolute;inset:0;width:100%;height:100%} .id>*:not(.bg){position:absolute}
+    .brand{right:3.5mm;top:2.5mm;width:34mm;text-align:right} .bl{height:9mm;max-width:14mm;object-fit:contain;display:block;margin-left:auto;margin-bottom:1mm} .bn{font-weight:900;font-size:8.2pt;color:#0a3d2e;line-height:1.1;letter-spacing:.1mm} .bt{font-size:5pt;color:#64748b;margin-top:.7mm}
+    .ph{left:4mm;top:19mm;width:25mm;height:25mm;border-radius:50%;border:1.1mm solid #f5a524;background:#e3f4ea;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 .8mm #fff} .ph img{width:100%;height:100%;object-fit:cover} .ph span{font-weight:900;font-size:18pt;color:#0a3d2e}
+    .nm{left:4mm;right:4mm;top:46.5mm;color:#fff;font-weight:900;font-size:10.5pt;line-height:1.1;letter-spacing:.2mm;text-transform:uppercase} .cl{left:4mm;top:54.8mm;color:#f5a524;font-weight:700;font-size:7.4pt}
+    .dt{left:4mm;top:60.3mm;border-collapse:collapse;width:29mm} .dt td{font-size:5.6pt;color:#fff;padding:.35mm 0;vertical-align:top;line-height:1.25} .dt td:first-child{width:10mm;color:#bfe6d2}
+    .qr{right:4mm;top:58.5mm;width:15mm;height:15mm;background:#fff;padding:1mm;border-radius:1mm} .qr svg{width:100%;height:100%;display:block} .sc{right:4mm;top:74mm;width:15mm;text-align:center;color:#fff;font-size:3.8pt;font-weight:700;letter-spacing:.2mm}
+    .fs{left:0;right:0;bottom:2.6mm;text-align:center;color:#bfe6d2;font-size:5pt;letter-spacing:.3mm}
+    .bk{left:0;right:0;top:3.5mm;text-align:center} .bl2{height:9mm;max-width:16mm;object-fit:contain;display:block;margin:0 auto 1mm} .bn2{font-weight:900;font-size:8.6pt;color:#0a3d2e;line-height:1.1;padding:0 3.5mm} .bt2{font-size:5.2pt;color:#64748b;margin-top:.4mm}
+    .tc{left:5mm;right:5mm;top:40mm;color:#fff} .th{font-weight:800;font-size:6.4pt;letter-spacing:.3mm;color:#f5a524;margin-bottom:1.4mm} .tc ul{margin:0;padding-left:3mm} .tc li{font-size:5.1pt;line-height:1.45;color:#e2f2ea;margin-bottom:.8mm}
+    .ct{left:5mm;right:5mm;top:66mm;color:#fff;font-size:5pt;line-height:1.5} .ct b{color:#f5a524}
+    .sgx{left:0;right:0;bottom:3mm;text-align:center} .sgx img{max-height:9mm;max-width:26mm;display:block;margin:0 auto -1mm;filter:brightness(0) invert(1)} .sl{display:inline-block;border-top:.2mm solid #86b8a0;padding-top:.7mm;color:#bfe6d2;font-size:4.8pt;min-width:26mm}
     </style></head><body>${pages}<script>window.onload=()=>setTimeout(()=>window.print(),400)</script></body></html>`)
     w.document.close()
   })

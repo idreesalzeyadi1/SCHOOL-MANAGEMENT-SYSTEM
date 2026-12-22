@@ -4,9 +4,10 @@ import { Field, Modal, useToast } from './ui'
 import { useData } from '../context/DataContext'
 import { offsetDay, today } from '../lib/utils'
 import { school } from '../config'
+import PhotoInput from './PhotoInput'
 import { gradeOf, sectionOf } from '../pages/classes'
 
-const blank = { name: '', gender: 'Male', dob: '', grade: '', section: '', father: '', fatherCnic: '', phone: '', address: '', admissionFee: '', monthlyFee: '', issue: true }
+const blank = { name: '', gender: 'Male', dob: '', grade: '', section: '', father: '', fatherCnic: '', phone: '', address: '', admissionFee: '', monthlyFee: '', photo: '', issue: true }
 
 // Admission form: class + section, guardian, address and fee set-up. Used by the Principal.
 export default function StudentForm({ open, onClose, initial, onAdmitted, title, editing }) {
@@ -31,11 +32,11 @@ export default function StudentForm({ open, onClose, initial, onAdmitted, title,
     if (!f.name.trim() || !f.grade.trim() || !f.father.trim()) return toast('Name, class and father / guardian are required')
     if (sections.length && !f.section) return toast('Please select a section')
     if (editing) {
-      patch('students', editing.id, { name: f.name.trim(), gender: f.gender, dob: f.dob, grade: f.grade.trim(), section: secVal.trim().toUpperCase(), cls, father: f.father.trim(), fatherCnic: f.fatherCnic, phone: f.phone, address: f.address, admissionFee: Number(f.admissionFee) || 0, monthlyFee: Number(f.monthlyFee) || 0 })
+      patch('students', editing.id, { name: f.name.trim(), gender: f.gender, dob: f.dob, grade: f.grade.trim(), section: secVal.trim().toUpperCase(), cls, father: f.father.trim(), fatherCnic: f.fatherCnic, phone: f.phone, address: f.address, admissionFee: Number(f.admissionFee) || 0, monthlyFee: Number(f.monthlyFee) || 0, photo: f.photo || '' })
       toast('Student updated'); close(); setF(blank); return
     }
     const n = db.students.length; const grn = String(100001 + n)
-    const id = addStudent({ grn, roll: n + 1, name: f.name.trim(), gender: f.gender, dob: f.dob, grade: f.grade.trim(), section: secVal.trim().toUpperCase(), cls, father: f.father.trim(), fatherCnic: f.fatherCnic, phone: f.phone, address: f.address, admissionFee: Number(f.admissionFee) || 0, monthlyFee: Number(f.monthlyFee) || 0 })
+    const id = addStudent({ grn, roll: n + 1, name: f.name.trim(), gender: f.gender, dob: f.dob, grade: f.grade.trim(), section: secVal.trim().toUpperCase(), cls, father: f.father.trim(), fatherCnic: f.fatherCnic, phone: f.phone, address: f.address, admissionFee: Number(f.admissionFee) || 0, monthlyFee: Number(f.monthlyFee) || 0, photo: f.photo || '' })
     if (f.issue && total > 0) issueVoucher({ studentId: id, payable: total, label: 'Admission & first month', term: school.term, due: offsetDay(10), items: [...(Number(f.admissionFee) ? [{ head: 'Admission fee', amount: Number(f.admissionFee) }] : []), ...(Number(f.monthlyFee) ? [{ head: 'Monthly tuition fee', amount: Number(f.monthlyFee) }] : [])] })
     onAdmitted?.(id)
     const stu = { id, grn, name: f.name.trim(), cls }
@@ -55,6 +56,7 @@ export default function StudentForm({ open, onClose, initial, onAdmitted, title,
   return (
     <Modal wide open={open} onClose={close} title={editing ? 'Edit Student' : (title || 'New Student Admission')} footer={<><button className="btn-soft" onClick={close}>Cancel</button><button className="btn-primary" disabled={busy} onClick={save}>{busy ? 'Creating login…' : editing ? 'Save changes' : initial ? 'Approve & admit' : 'Admit student'}</button></>}>
       <div className="space-y-5">
+        <Field label="Student photo"><PhotoInput value={f.photo} onChange={(v) => setF((x) => ({ ...x, photo: v }))} /></Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Student full name" required><input className="input" value={f.name} onChange={set('name')} /></Field>
           <div className="grid grid-cols-2 gap-3">

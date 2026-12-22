@@ -53,7 +53,7 @@ declare
   everyone text[] := array['super','admin','accountant','teacher','student','frontdesk'];
   staffall text[] := array['super','admin','accountant','teacher','frontdesk'];
   cfg jsonb := jsonb_build_object(
-    'students',        jsonb_build_object('r', staffall, 'w', array['super','admin','frontdesk']),
+    'students',        jsonb_build_object('r', array['super','admin','accountant','frontdesk'], 'w', array['super','admin','frontdesk']),
     'vouchers',        jsonb_build_object('r', array['super','admin','accountant'], 'w', array['super','admin','accountant']),
     'payments',        jsonb_build_object('r', array['super','admin','accountant'], 'w', array['super','accountant']),
     'ledger_notes',    jsonb_build_object('r', array['super','admin','accountant'], 'w', array['super','admin','accountant']),
@@ -73,7 +73,7 @@ declare
     'timetable',       jsonb_build_object('r', everyone, 'w', array['super','admin']),
     'classes',         jsonb_build_object('r', everyone, 'w', array['super','admin']),
     'subjects',        jsonb_build_object('r', everyone, 'w', array['super','admin']),
-    'homework',        jsonb_build_object('r', everyone, 'w', array['super','admin','teacher']),
+    'homework',        jsonb_build_object('r', everyone, 'w', array['super','admin']),
     'materials',       jsonb_build_object('r', everyone, 'w', array['super','admin','teacher']),
     'lesson_plans',    jsonb_build_object('r', array['super','admin','teacher'], 'w', array['super','admin','teacher']),
     'campuses',        jsonb_build_object('r', array['super','admin'], 'w', array['super']),
@@ -82,8 +82,8 @@ declare
     'parents',         jsonb_build_object('r', array['super','admin','frontdesk'], 'w', array['super','admin']),
     'leave_requests',  jsonb_build_object('r', array['super','admin'], 'w', array['super','admin']),
     'audit_logs',      jsonb_build_object('r', array['super','admin'], 'w', array[]::text[]),
-    'attendance',      jsonb_build_object('r', array['super','admin','teacher'], 'w', array['super','admin','teacher']),
-    'marks',           jsonb_build_object('r', array['super','admin','teacher'], 'w', array['super','admin','teacher'])
+    'attendance',      jsonb_build_object('r', array['super','admin'], 'w', array['super','admin']),
+    'marks',           jsonb_build_object('r', array['super','admin'], 'w', array['super','admin'])
   );
 begin
   for t in select jsonb_object_keys(cfg) loop
@@ -158,3 +158,80 @@ returns void language sql security definer set search_path = public as $$
    where id = auth.uid();
 $$;
 grant execute on function public.update_my_profile(text, text, text) to authenticated;
+
+-- ---------- profile picture (any role). Students' picture is also copied onto their student record (ID card, report card) ----------
+alter table public.profiles add column if not exists photo text;
+create or replace function public.update_my_photo(p_photo text)
+returns void language plpgsql security definer set search_path = public as $$
+declare sid text;
+begin
+  if length(coalesce(p_photo, '')) > 200000 then raise exception 'Photo too large'; end if;
+  update public.profiles set photo = nullif(p_photo, '') where id = auth.uid();
+  select student_id into sid from public.profiles where id = auth.uid() and not disabled;
+  if sid is not null then
+    update public.students set data = jsonb_set(data, '{photo}', to_jsonb(coalesce(p_photo, ''))) where id = sid;
+  end if;
+end $$;
+grant execute on function public.update_my_photo(text) to authenticated;
+
+-- ---------- TEACHER RESTRICTIONS, enforced by the database (not just the app) ----------
+-- A teacher can only: take attendance for classes they are CLASS TEACHER of, enter marks for the exact (class, subject)
+-- pairs allotted to them, add homework for their own classes (when the admin ticked that permission), and see students /
+-- attendance / marks of their own classes. The permission switches ticked on the user (profiles.permissions) apply too.
+create or replace function public.my_perm(k text, dflt boolean) returns boolean
+language sql security definer set search_path = public stable as
+$$ select coalesce((select (permissions->>k)::boolean from public.profiles where id = auth.uid() and not disabled), dflt) $$;
+
+create or replace function public.my_ct_classes() returns text[]
+language sql security definer set search_path = public stable as
+$$ select coalesce((select class_teacher_of from public.profiles where id = auth.uid() and not disabled), '{}'::text[]) $$;
+
+-- exact allotted (class, subject) pairs; older staff rows without `assignments` are read as classes x subjects
+create or replace function public.my_pairs() returns jsonb
+language sql security definer set search_path = public stable as
+$$ select coalesce((
+     select case when jsonb_typeof(st.data->'assignments') = 'array' then st.data->'assignments'
+       else (select coalesce(jsonb_agg(jsonb_build_object('cls', c.cls, 'subject', trim(sb.s))), '[]'::jsonb)
+               from jsonb_array_elements_text(case when jsonb_typeof(st.data->'classes') = 'array' then st.data->'classes' else '[]'::jsonb end) as c(cls)
+               cross join lateral regexp_split_to_table(coalesce(st.data->>'subject', ''), '[,&/]') as sb(s)
+              where trim(sb.s) <> '') end
+       from public.staff st join public.profiles p on p.teacher_id = st.id
+      where p.id = auth.uid() and not p.disabled), '[]'::jsonb) $$;
+
+create or replace function public.my_classes() returns text[]
+language sql security definer set search_path = public stable as
+$$ select coalesce(array(select distinct x from (
+        select unnest(public.my_ct_classes()) as x
+        union select e->>'cls' from jsonb_array_elements(public.my_pairs()) e) q where x is not null), '{}'::text[]) $$;
+
+create or replace function public.can_mark(c text, s text) returns boolean
+language sql security definer set search_path = public stable as
+$$ select exists (select 1 from jsonb_array_elements(public.my_pairs()) e
+                   where e->>'cls' = c and lower(trim(e->>'subject')) = lower(trim(s))) $$;
+
+grant execute on function public.my_perm(text, boolean), public.my_ct_classes(), public.my_pairs(), public.my_classes(), public.can_mark(text, text) to authenticated;
+
+drop policy if exists students_teacher_read on public.students;
+create policy students_teacher_read on public.students for select
+  using (public.my_role() = 'teacher' and data->>'cls' = any(public.my_classes()));
+
+drop policy if exists attendance_teacher_read on public.attendance;
+create policy attendance_teacher_read on public.attendance for select
+  using (public.my_role() = 'teacher' and data->>'cls' = any(public.my_classes()));
+drop policy if exists attendance_teacher_write on public.attendance;
+create policy attendance_teacher_write on public.attendance for all
+  using (public.my_role() = 'teacher' and public.my_perm('attendance', true) and data->>'cls' = any(public.my_ct_classes()))
+  with check (public.my_role() = 'teacher' and public.my_perm('attendance', true) and data->>'cls' = any(public.my_ct_classes()));
+
+drop policy if exists marks_teacher_read on public.marks;
+create policy marks_teacher_read on public.marks for select
+  using (public.my_role() = 'teacher' and data->>'cls' = any(public.my_classes()));
+drop policy if exists marks_teacher_write on public.marks;
+create policy marks_teacher_write on public.marks for all
+  using (public.my_role() = 'teacher' and public.my_perm('marks', true) and public.can_mark(data->>'cls', data->>'subject'))
+  with check (public.my_role() = 'teacher' and public.my_perm('marks', true) and public.can_mark(data->>'cls', data->>'subject'));
+
+drop policy if exists homework_teacher_write on public.homework;
+create policy homework_teacher_write on public.homework for all
+  using (public.my_role() = 'teacher' and public.my_perm('homework', false) and data->>'cls' = any(public.my_classes()))
+  with check (public.my_role() = 'teacher' and public.my_perm('homework', false) and data->>'cls' = any(public.my_classes()));

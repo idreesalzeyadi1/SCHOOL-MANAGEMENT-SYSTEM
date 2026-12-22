@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
+import { useData } from '../context/DataContext'
 import { useAuth } from '../context/AuthContext'
 import { supabase, makeTempClient } from '../lib/supabase'
+import PhotoInput from '../components/PhotoInput'
 import { Avatar, Badge, Empty, Field, Modal, PageHeader, SearchBox, Section, TableWrap, THead, useToast } from '../components/ui'
 
 export function ProfilePage() {
-  const { user, refresh } = useAuth()
+  const { user, refresh } = useAuth(); const { db } = useData()
   const toast = useToast()
   const [f, setF] = useState({ name: user.name || '', email: user.email || '', phone: user.phone || '', address: user.address || '' })
   const [pw, setPw] = useState({ cur: '', next: '', again: '' })
@@ -27,6 +29,11 @@ export function ProfilePage() {
       await refresh(); toast(msg)
     } catch (e) { setErr(e.message) } finally { setBusy('') }
   }
+  const savePhoto = async (v) => {
+    const r = await supabase.rpc('update_my_photo', { p_photo: v })
+    if (r.error) return toast(r.error.message.includes('update_my_photo') ? 'Run the latest supabase/schema.sql in Supabase first' : r.error.message)
+    await refresh(); toast(v ? 'Profile picture updated' : 'Profile picture removed')
+  }
   const savePassword = async () => {
     setPerr(''); setBusy('pw')
     try {
@@ -46,10 +53,11 @@ export function ProfilePage() {
       <div className="grid gap-5 lg:grid-cols-3">
         <Section className="lg:col-span-1">
           <div className="flex flex-col items-center text-center">
-            <Avatar name={user.name} size={72} />
+            <Avatar name={user.name} photo={user.photo || db.students.find((x) => x.id === user.studentId)?.photo} size={72} />
             <div className="mt-3 font-serif text-xl font-bold">{user.name}</div>
             <div className="text-sm text-slate-500">{user.title}</div>
             <Badge tone="green" dot className="mt-3">Active</Badge>
+            <PhotoInput compact value={user.photo || db.students.find((x) => x.id === user.studentId)?.photo || ''} onChange={savePhoto} />
           </div>
         </Section>
         <div className="space-y-5 lg:col-span-2">
@@ -79,7 +87,7 @@ export function ProfilePage() {
 }
 
 // Generic list page with optional add form + delete. fields: [{k,label,type,options,required}]
-export function ListPage({ eyebrow, title, subtitle, rows, cols, fields, onAdd, onDelete, searchKeys = ['name'], addLabel = 'Add new', onAddClick, extra, rowActions, noConfirm, serif, initialQ = '' }) {
+export function ListPage({ eyebrow, title, subtitle, rows, cols, fields, onAdd, onDelete, searchKeys = ['name'], addLabel = 'Add new', onAddClick, extra, rowActions, noConfirm, serif, initialQ = '', actions }) {
   const [q, setQ] = useState(initialQ || '')
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState({})
@@ -92,7 +100,7 @@ export function ListPage({ eyebrow, title, subtitle, rows, cols, fields, onAdd, 
   return (
     <>
       <PageHeader eyebrow={eyebrow} title={title} subtitle={subtitle} serif={serif}
-        actions={(onAdd || onAddClick) && <button className="btn-primary" onClick={onAddClick || (() => setOpen(true))}><Plus size={16} />{addLabel}</button>} />
+        actions={<>{actions}{(onAdd || onAddClick) && <button className="btn-primary" onClick={onAddClick || (() => setOpen(true))}><Plus size={16} />{addLabel}</button>}</>} />
       {extra}
       <Section pad={false}>
         <div className="px-5 pt-5"><SearchBox value={q} onChange={setQ} placeholder="Search…" className="max-w-sm" /></div>

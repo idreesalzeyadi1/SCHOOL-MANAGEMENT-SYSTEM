@@ -1,3 +1,4 @@
+import Backup from './backup'
 import IdCards from './idcards'
 import { Appointments } from './frontdesk'
 import { Students } from './principal'
@@ -78,7 +79,7 @@ function Admins() {
   const { db } = useData()
   const rows = db.profiles.filter((p) => ['super', 'admin'].includes(p.role)).map((p) => ({ ...p, name: p.name || p.email }))
   return <ListPage eyebrow="Platform Governance" title="Admin Accounts" subtitle="Accounts with administrator access. Change roles in User Management." rows={rows} searchKeys={['name', 'email']}
-    cols={[{ h: 'Administrator', r: (a) => <div className="flex items-center gap-3"><Avatar name={a.name} size={32} /><div><b>{a.name}</b><div className="text-xs text-slate-500">{a.email}</div></div></div> }, { h: 'Role', r: (a) => <Badge tone="blue">{roleName[a.role]}</Badge> }, { h: 'Title', k: 'title' }]} />
+    cols={[{ h: 'Administrator', r: (a) => <div className="flex items-center gap-3"><Avatar name={a.name} photo={a.photo} size={32} /><div><b>{a.name}</b><div className="text-xs text-slate-500">{a.email}</div></div></div> }, { h: 'Role', r: (a) => <Badge tone="blue">{roleName[a.role]}</Badge> }, { h: 'Title', k: 'title' }]} />
 }
 
 function Roles() {
@@ -109,9 +110,6 @@ const SystemSettings = () => <><SettingsForm title="System Settings" subtitle="S
 function Audit() {
   const { db } = useData()
   return <ListPage eyebrow="Operations & Security" title="Audit Logs" subtitle="Chronological record of administrative events." rows={db.auditLogs} searchKeys={['text', 'by']} cols={[{ h: 'When', r: (l) => timeAgo(l.at) }, { h: 'Event', k: 'text' }, { h: 'By', k: 'by' }]} />
-}
-function Backup() {
-  return <><PageHeader eyebrow="Operations & Security" title="Backup & Recovery" subtitle="Database backups are managed by Supabase." /><Section><ul className="list-disc space-y-2 pl-5 text-sm text-slate-600"><li>Open your Supabase project › <b>Database › Backups</b> to see daily backups and restore points.</li><li>For a manual copy: <b>Table Editor › Export</b>, or run <code>pg_dump</code> against the connection string.</li><li>To move this school to a new Supabase project: run <code>supabase/schema.sql</code> there, then change the two keys in <code>.env</code>.</li></ul></Section></>
 }
 
 export default function SuperAdmin() {

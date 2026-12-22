@@ -76,7 +76,7 @@ export default function AbsenceInsights({ classes }) {
         <div className="mb-4 flex items-center gap-2"><span className={`flex h-9 w-9 items-center justify-center rounded-xl ${alerts.length ? 'blink-red bg-red-600 text-white' : 'bg-brand-soft text-brand'}`}><AlertTriangle size={18} /></span><div><h3 className="font-bold">Absent {STREAK}+ Days in a Row</h3><p className="text-xs text-slate-500">Contact the parents of these students</p></div></div>
         {alerts.length ? <div className="max-h-72 space-y-2 overflow-y-auto">{alerts.map(({ s, streak, last }) => (
           <div key={s.id} className="flex items-center gap-3 rounded-xl border border-red-100 bg-white p-2.5">
-            <Avatar name={s.name} size={34} /><div className="min-w-0 flex-1"><div className="truncate text-sm font-semibold">{s.name}</div><div className="truncate text-[11px] text-slate-500">{s.cls} • {s.phone || s.guardianPhone || 'no phone'} • last {last}</div></div>
+            <Avatar name={s.name} photo={s.photo} size={34} /><div className="min-w-0 flex-1"><div className="truncate text-sm font-semibold">{s.name}</div><div className="truncate text-[11px] text-slate-500">{s.cls} • {s.phone || s.guardianPhone || 'no phone'} • last {last}</div></div>
             <span className="blink-red rounded-full bg-red-600 px-2 py-1 text-[11px] font-bold text-white">{streak} days</span>
           </div>))}</div> : <div className="py-10 text-center text-sm text-slate-400">No student is continuously absent. 🎉</div>}
       </div>

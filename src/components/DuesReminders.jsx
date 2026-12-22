@@ -67,7 +67,7 @@ export default function DuesReminders({ defaultClass = 'all' }) {
           <button className="btn-primary !bg-[#128c7e]" disabled={!todo.length} onClick={all}><Send size={15} />Open all chats ({todo.length})</button>
         </div>
         <div className="max-h-[50vh] divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-100">{list.map((x) => (
-          <div key={x.s.id} className="flex flex-wrap items-center gap-3 p-3"><Avatar name={x.s.name} size={34} />
+          <div key={x.s.id} className="flex flex-wrap items-center gap-3 p-3"><Avatar name={x.s.name} photo={x.s.photo} size={34} />
             <div className="min-w-0 flex-1"><div className="truncate text-sm font-semibold">{x.s.name} <span className="font-normal text-slate-400">• {x.s.cls}</span></div><div className="text-xs text-slate-500">{x.period} • due {fmtDate(x.due)} • {x.s.phone ? (ok(x) ? `+${waNumber(x.s.phone)}` : 'invalid number') : 'no phone'}</div></div>
             <b className="text-sm text-red-600">{money(x.amount)}</b>
             {sent[key(x)] && <span className="flex items-center gap-1 text-xs font-semibold text-emerald-600"><CheckCircle2 size={14} />Sent</span>}{failed[key(x)] && !sent[key(x)] && <span className="max-w-[140px] truncate text-xs text-red-600" title={failed[key(x)]}>Failed: {failed[key(x)]}</span>}

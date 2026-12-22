@@ -19,7 +19,7 @@ export default function IdCards() {
       <div className="mb-4 flex flex-wrap gap-3"><select className="input !w-auto" value={cls} onChange={(e) => setCls(e.target.value)}><option value="all">All classes</option>{classes.map((c) => <option key={c}>{c}</option>)}</select><div className="min-w-[220px] max-w-sm flex-1"><SearchBox value={q} onChange={setQ} placeholder="Search name or GRN…" /></div></div>
       <Section pad={false}>{rows.length ? <TableWrap><THead cols={['', 'Student', 'Class', 'GRN', 'Roll']} /><tbody>{rows.map((s) => (
         <tr key={s.id} className="border-b border-slate-100"><td className="td"><input type="checkbox" checked={!!pick[s.id]} onChange={() => setPick({ ...pick, [s.id]: !pick[s.id] })} /></td>
-          <td className="td"><div className="flex items-center gap-3"><Avatar name={s.name} size={32} /><b>{s.name}</b></div></td><td className="td"><Badge tone="blue">{s.cls}</Badge></td><td className="td">{s.grn}</td><td className="td">{s.roll}</td></tr>))}</tbody></TableWrap> : <Empty text="No students found." />}</Section>
+          <td className="td"><div className="flex items-center gap-3"><Avatar name={s.name} photo={s.photo} size={32} /><b>{s.name}</b></div></td><td className="td"><Badge tone="blue">{s.cls}</Badge></td><td className="td">{s.grn}</td><td className="td">{s.roll}</td></tr>))}</tbody></TableWrap> : <Empty text="No students found." />}</Section>
     </>
   )
 }
