@@ -11,7 +11,7 @@ export function printReceipt({ rec, student, voucher }) {
   QRCode.toString(`${school.name}|${rec.id}|${student?.grn || ''}|${rec.amount}`, { type: 'svg', margin: 0, width: 70 }).then((qr) => {
     const rows = (voucher?.items || []).map((i) => `<tr><td>${esc(i.head)}</td><td class="r">${money(i.amount)}</td></tr>`).join('')
     const copy = (label, col) => `<div class="rc"><div class="top"><span class="tag" style="background:${col}">${label}</span><span>Receipt No. <b>${esc(rec.id)}</b></span></div>
-      <div class="nm">${esc(school.name.toUpperCase())}</div><div class="ct">Accounts &amp; Bursar Office${school.city ? ' • ' + esc(school.city) : ''}${school.whatsapp ? ' • ' + esc(school.whatsapp) : ''}</div><div class="ttl">FEE RECEIPT</div>
+      ${logoIn(34)}<div class="nm">${esc(school.name.toUpperCase())}</div><div class="ct">Accounts &amp; Bursar Office${school.city ? ' • ' + esc(school.city) : ''}${school.whatsapp ? ' • ' + esc(school.whatsapp) : ''}</div><div class="ttl">FEE RECEIPT</div>
       <div class="g"><div><small>STUDENT</small><b>${esc(student?.name)}</b></div><div><small>GRN / ROLL</small><b>${esc(student?.grn)} / ${esc(student?.roll)}</b></div><div><small>CLASS</small><b>${esc(student?.cls)}</b></div><div><small>GUARDIAN</small><b>${esc(student?.father)}</b></div><div><small>DATE</small><b>${esc(fmtDate(rec.at))} ${esc(fmtTime(rec.at))}</b></div><div><small>FEE FOR</small><b>${esc(voucher?.label || voucher?.term || '—')}</b></div></div>
       <table><thead><tr><th>PARTICULARS</th><th class="r">AMOUNT</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="sum"><div><span>Payment mode</span><b>${esc(rec.channel)}${rec.ref ? ' (' + esc(rec.ref) + ')' : ''}</b></div><div class="paid"><span>Amount paid</span><b>${money(rec.amount)}</b></div>${voucher ? `<div><span>Balance remaining</span><b style="color:${bal ? '#dc2626' : '#047857'}">${money(bal)}</b></div>` : ''}</div>
@@ -35,7 +35,7 @@ export function printGatePass(gp) {
   const w = window.open('', '_blank', 'width=520,height=640')
   if (!w) return
   w.document.write(`<html><body style="font-family:Arial;padding:28px"><h2 style="text-align:center">EARLY GATE PASS</h2>
-  <p style="text-align:center;color:#64748b">${school.name}</p><hr/>
+  ${logoIn(40)}<p style="text-align:center;color:#64748b">${school.name}</p><hr/>
   ${gp.photo ? `<img src="${gp.photo}" style="float:right;width:84px;height:105px;object-fit:cover;border:2px solid #0a4636;border-radius:6px;margin:0 0 8px 12px">` : ''}<p><b>Student:</b> ${gp.student} (GRN ${gp.grn})</p><p><b>Reason:</b> ${gp.reason}</p>
   <p><b>Picked up by:</b> ${gp.pickup} &nbsp; <b>CNIC last 4:</b> ${gp.cnic4 || '—'}</p>
   <p style="position:relative"><b>Authorized by:</b> ${gp.by} <span style="position:relative;display:inline-block;width:110px">${signImg(34)}</span></p><p><b>Time:</b> ${new Date(gp.at).toLocaleString()}</p>
@@ -50,7 +50,7 @@ export function printFeeReport({ sections, filterLabel, periodLabel }) {
   const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
   const pages = sections.map((sec) => `
     <section>
-      <h2>${esc(school.name.toUpperCase())}</h2>
+      ${logoIn(42)}<h2>${esc(school.name.toUpperCase())}</h2>
       <div class="s">Fee Status Report${school.city ? ' • ' + esc(school.city) : ''}</div>
       <table class="meta"><tr><td><b>Class:</b> ${esc(sec.cls)}</td><td><b>Showing:</b> ${esc(filterLabel)}</td><td><b>Period:</b> ${esc(periodLabel)}</td><td style="text-align:right"><b>Printed:</b> ${fmtDate(new Date().toISOString())}</td></tr></table>
       <table class="sum"><tr>
@@ -88,7 +88,7 @@ export function printTable({ title, subtitle, cols, rows, summary = [] }) {
   table{width:100%;border-collapse:collapse} th{background:#e6f4ec;text-align:left;padding:6px;font-size:11px;border:1px solid #cfe5d8} td{padding:6px;border:1px solid #e2e8f0} .n{text-align:right}
   .s{display:flex;gap:10px;margin:10px 0} .s div{flex:1;border:1px solid #cfe5d8;border-radius:8px;padding:8px;text-align:center;color:#64748b} .s b{display:block;color:#0f172a;font-size:15px}
   .sig{display:flex;justify-content:space-between;margin-top:60px} .sig span{border-top:1px solid #94a3b8;padding-top:4px;min-width:160px;text-align:center;color:#475569}
-  </style></head><body><div class="h"><h1>${esc(school.name.toUpperCase())}</h1><h2>${esc(title)}</h2><div>${esc(subtitle || '')}</div></div>
+  </style></head><body><div class="h">${logoIn(42)}<h1>${esc(school.name.toUpperCase())}</h1><h2>${esc(title)}</h2><div>${esc(subtitle || '')}</div></div>
   ${summary.length ? `<div class="s">${summary.map(([a, b]) => `<div>${esc(a)}<b>${esc(b)}</b></div>`).join('')}</div>` : ''}
   <table><thead><tr>${cols.map((c) => `<th class="${c.n ? 'n' : ''}">${esc(c.h)}</th>`).join('')}</tr></thead><tbody>
   ${rows.map((r) => `<tr>${cols.map((c) => `<td class="${c.n ? 'n' : ''}">${esc(r[c.k])}</td>`).join('')}</tr>`).join('')}</tbody></table>
@@ -106,7 +106,7 @@ export function printPayslip(r) {
   .t{text-align:center;border-top:3px solid #f5a524;margin:10px 0 16px;padding-top:8px;font-weight:700;letter-spacing:1px} table{width:100%;border-collapse:collapse;margin:8px 0} td{padding:7px 6px;border-bottom:1px solid #e2e8f0}
   .net td{font-weight:700;font-size:15px;color:#12804f;border-top:2px solid #12804f} .st{display:inline-block;border:2px solid ${r.status === 'Paid' ? '#047857' : '#b45309'};color:${r.status === 'Paid' ? '#047857' : '#b45309'};padding:3px 12px;border-radius:8px;font-weight:700}
   .sig{display:flex;justify-content:space-between;margin-top:60px} .sig span{border-top:1px solid #94a3b8;padding-top:4px;min-width:160px;text-align:center;color:#475569}
-  </style></head><body><h1>${esc(school.name.toUpperCase())}</h1><div class="s">${esc(school.city || '')}</div><div class="t">SALARY SLIP — ${esc(r.monthLabel)}</div>
+  </style></head><body>${logoIn(42)}<h1>${esc(school.name.toUpperCase())}</h1><div class="s">${esc(school.city || '')}</div><div class="t">SALARY SLIP — ${esc(r.monthLabel)}</div>
   <table><tr><td>Employee</td><td style="text-align:right"><b>${esc(r.name)}</b></td></tr><tr><td>Designation</td><td style="text-align:right">${esc(r.role || '—')}</td></tr>
   <tr><td>Status</td><td style="text-align:right"><span class="st">${esc(r.status.toUpperCase())}</span>${r.paidAt ? ' ' + esc(fmtDate(r.paidAt)) : ''}</td></tr></table>
   <table>${line('Basic salary', r.basic)}${line('Allowances', r.allowances)}${line('Bonus', r.bonus)}${line('Deductions', -r.deductions)}${line('Net payable', r.net, 'net')}</table>
@@ -128,7 +128,7 @@ export function printFeeSlips(slips, history = {}, { single = true } = {}) {
   const copy = (x, [label, col, bg]) => {
     const { v, s } = x, bal = v.payable - v.paid, hist = history[s?.id] || []
     return `<div class="c"><div class="top"><span class="tag" style="background:${col}">${label}</span><span class="no">No. ${esc(v.id)}</span></div>
-    <div class="nm">${esc(school.name.toUpperCase())}</div><div class="ct">${esc(school.city || '')}${school.whatsapp ? ' • ' + esc(school.whatsapp) : ''}</div>
+    ${logoIn(26)}<div class="nm">${esc(school.name.toUpperCase())}</div><div class="ct">${esc(school.city || '')}${school.whatsapp ? ' • ' + esc(school.whatsapp) : ''}</div>
     <div class="ttl" style="color:${col}">FEE VOUCHER — ${esc((v.label || v.term || '').toUpperCase())}</div>
     <div class="pay" style="background:${bg};border-color:${col}55"><div><small>PAYABLE BY ${esc(fmtDate(v.due).toUpperCase())}</small><b>${money(bal)}</b></div><div style="text-align:right"><small>After due date</small><b style="color:#dc2626;font-size:13px">${money(bal + late)}</b></div></div>
     <div class="g"><div><small>STUDENT</small><b>${esc(s?.name)}</b></div><div><small>GRN / ROLL</small><b>${esc(s?.grn)} / ${esc(s?.roll)}</b></div><div><small>PARENT</small><b>${esc(s?.father)}</b></div><div><small>CLASS</small><b>${esc(s?.cls)}</b></div></div>
@@ -172,6 +172,9 @@ export function printFeeSlips(slips, history = {}, { single = true } = {}) {
 // ---------- shared print helpers ----------
 const escH = (v) => String(v ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
 const absUrl = (p) => !p ? '' : /^(https?:|data:)/.test(p) ? p : location.origin + (p.startsWith('/') ? '' : '/') + p
+const logoIn = (h = 38) => school.logo ? `<img src="${escH(absUrl(school.logo))}" onerror="this.style.display='none'" style="display:block;margin:0 auto 3px;height:${h}px;max-width:${h * 2.2}px;object-fit:contain">` : ''
+// faint logo used as a background watermark (opacity 0-1, size in mm)
+const logoWm = (css, mm, op) => school.logo ? `<img class="wmi" src="${escH(absUrl(school.logo))}" onerror="this.style.display='none'" style="position:absolute;${css};width:${mm}mm;height:${mm}mm;object-fit:contain;opacity:${op};pointer-events:none">` : ''
 const logoTag = (cls = '') => school.logo ? `<img class="${cls}" src="${escH(absUrl(school.logo))}" onerror="this.style.display='none'">` : ''
 const signBlock = (label = 'Principal', h = 52) => `<div class="sgb">${school.signature ? `<img src="${escH(absUrl(school.signature))}" onerror="this.style.display='none'" style="max-height:${h}px;max-width:170px">` : '<span style="height:' + h + 'px;display:block"></span>'}<div class="sgl"><b>${escH(label)}</b>${label === 'Principal' && school.principalName ? '<br>' + escH(school.principalName) : ''}</div></div>`
 const PRINT_BASE = '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact} body{margin:0;font-family:Inter,"Segoe UI",Arial,sans-serif;color:#0f172a}'
@@ -183,7 +186,7 @@ export function printReportCards(cards, passMark) {
   const esc = escH
   const pages = cards.map((c) => `
   <section><div class="in">
-    <div class="wm">${esc((school.name || '').toUpperCase())}</div>
+    ${school.logo ? logoWm('left:50%;bottom:34mm;margin-left:-45mm', 90, 0.08) : `<div class="wm">${esc((school.name || '').toUpperCase())}</div>`}
     <div class="top">${logoTag('lg')}<div class="tt"><h2>${esc(school.name.toUpperCase())}</h2><div class="s">${esc(school.tagline || '')}${school.city ? ' • ' + esc(school.city) : ''}</div></div><div class="lg2"></div></div>
     <div class="title"><span>REPORT CARD</span><i>${esc(c.exam)} • Session ${esc(school.session)}</i></div>
     <div class="idbox">
@@ -228,7 +231,7 @@ export function printAnnouncements(list) {
   const w = window.open('', '_blank', 'width=820,height=1000'); if (!w) return
   const esc = escH
   const pages = list.map((n) => `<section><div class="in">
-    <div class="wm">${esc((school.name || '').toUpperCase())}</div>
+    ${school.logo ? logoWm('left:50%;top:50%;margin:-60mm 0 0 -60mm', 120, 0.06) : `<div class="wm">${esc((school.name || '').toUpperCase())}</div>`}
     <div class="top">${logoTag('lg')}<div class="tt"><h1>${esc(school.name.toUpperCase())}</h1><div class="s">${esc(school.tagline || '')}${school.city ? ' • ' + esc(school.city) : ''}</div></div><div class="lg2"></div></div>
     <div class="tag"><span>OFFICIAL NOTICE</span></div>
     <div class="meta"><div><b>Date:</b> ${esc(fmtDate(n.at))}</div><div><b>Issued by:</b> ${esc(n.by || 'Administration')}</div></div>
@@ -261,9 +264,9 @@ export function printIdCards(students) {
   const esc = escH
   Promise.all(students.map((s) => QRCode.toString(`${school.name}|GRN ${s.grn}|${s.name}|${s.cls}`, { type: 'svg', margin: 0, width: 80, color: { dark: '#0a3d2e', light: '#ffffff' } }))).then((qrs) => {
     const init = (n) => (String(n || '?').trim().split(/\s+/).slice(0, 2).map((x) => x[0]).join('')).toUpperCase()
-    const bgFront = `<svg class="bg" viewBox="0 0 54 86" preserveAspectRatio="none"><rect width="54" height="86" fill="#fff"/><path d="M0,21 C14,23 41,31 54,47 L54,52 C41,36 14,28 0,27 Z" fill="#f5a524"/><path d="M0,27 C14,28 41,36 54,52 L54,86 L0,86 Z" fill="#0a3d2e"/><path d="M0,29.5 C14,30.5 41,38.5 54,54.5" fill="none" stroke="#12804f" stroke-width=".35"/></svg>`
+    const bgFront = `<svg class="bg" viewBox="0 0 54 86" preserveAspectRatio="none"><path d="M0,21 C14,23 41,31 54,47 L54,52 C41,36 14,28 0,27 Z" fill="#f5a524"/><path d="M0,27 C14,28 41,36 54,52 L54,86 L0,86 Z" fill="#0a3d2e"/><path d="M0,29.5 C14,30.5 41,38.5 54,54.5" fill="none" stroke="#12804f" stroke-width=".35"/></svg>`
     const bgBack = `<svg class="bg" viewBox="0 0 54 86" preserveAspectRatio="none"><rect width="54" height="86" fill="#fff"/><path d="M0,15 C8,31 34,37 54,23 L54,27 C34,41 8,35 0,20 Z" fill="#f5a524"/><path d="M0,20 C8,35 34,41 54,27 L54,86 L0,86 Z" fill="#0a3d2e"/></svg>`
-    const front = (s, i) => `<div class="id">${bgFront}
+    const front = (s, i) => `<div class="id">${logoWm('left:-4mm;top:-3mm', 34, 0.11)}${bgFront}
       <div class="brand">${logoTag('bl')}<div class="bn">${esc(school.name.toUpperCase())}</div><div class="bt">${esc(school.tagline || 'Student Identity Card')}</div></div>
       <div class="ph">${s.photo ? `<img src="${esc(s.photo)}" onerror="this.remove()">` : `<span>${esc(init(s.name))}</span>`}</div>
       <div class="nm">${esc(s.name)}</div><div class="cl">Class ${esc(s.cls)}</div>

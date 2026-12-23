@@ -5,9 +5,13 @@ import { cn, initials } from '../lib/utils'
 import { school } from '../config'
 import { GraduationCap } from 'lucide-react'
 
-export const Logo = ({ size = 40 }) => school.logo
-  ? <img src={school.logo} alt={school.name} style={{ width: size, height: size }} className="rounded-xl bg-white object-contain" />
-  : <span style={{ width: size, height: size }} className="flex items-center justify-center rounded-xl bg-accent text-[#3a2500] shadow-glow"><GraduationCap size={size * 0.5} /></span>
+export const Logo = ({ size = 40 }) => {
+  const [bad, setBad] = useState(false)
+  return school.logo && !bad
+    ? <img src={school.logo} alt={school.name} onError={() => setBad(true)} style={{ width: size, height: size }} className="rounded-xl bg-white object-contain p-0.5" />
+    : <FallbackLogo size={size} />
+}
+const FallbackLogo = ({ size }) => (<span style={{ width: size, height: size }} className="flex items-center justify-center rounded-xl bg-accent text-[#3a2500] shadow-glow"><GraduationCap size={size * 0.5} /></span>)
 
 const tones = {
   green: 'bg-emerald-50 text-emerald-700 border-emerald-100',

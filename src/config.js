@@ -4,7 +4,7 @@ export const school = {
   name: e.VITE_SCHOOL_NAME || 'Your School Name',
   tagline: e.VITE_SCHOOL_TAGLINE || 'School Management System',
   city: e.VITE_SCHOOL_CITY || '',
-  logo: e.VITE_SCHOOL_LOGO || '', // e.g. /logo.png (put the file in /public)
+  logo: e.VITE_SCHOOL_LOGO || '/pics/logolms.png', // default: public/pics/logolms.png (transparent PNG). Use another path via VITE_SCHOOL_LOGO
   whatsapp: e.VITE_SCHOOL_WHATSAPP || '', // school WhatsApp number, e.g. 923001234567
   lateFee: Number(e.VITE_LATE_FEE) || 0, // extra amount printed as 'after due date' on fee vouchers
   bank: e.VITE_BANK_DETAILS || '', // e.g. HBL, Model Town Branch — A/C 0123456789
