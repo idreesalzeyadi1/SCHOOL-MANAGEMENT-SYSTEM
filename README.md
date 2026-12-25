@@ -55,3 +55,10 @@ Finally set `VITE_WHATSAPP_API=on` (Vercel and `.env`) and redeploy. Never put t
 No payment-gateway account or API keys needed. Super Admin → **System Settings → Online payment accounts**: add the school's JazzCash / Easypaisa / bank accounts.
 Students see them on **My Fees → Pay online**, send the money, and submit the Transaction ID. The Accountant / Principal / Super Admin opens **Online Payments**, checks the transaction in the real account and presses **Approve** — the voucher is marked paid and a receipt is created (or **Reject** with a reason the parent sees).
 Run the latest `supabase/schema.sql` once (adds the `payment_claims` table with its security rules).
+
+## Access Links (Super Admin → Access Links)
+Give a person (e.g. a visiting examiner or a teacher without an account) temporary access to enter marks:
+1. Super Admin → **Access Links → New access link**: choose the exam, add class + subject sheets, set a username and password (optional expiry).
+2. Copy the message (link + username + password) or send it on WhatsApp.
+3. The person opens the link (`/#/entry/<token>`), signs in and sees **only** the sheets you allowed. They can save drafts or submit & lock.
+Security: the table is Super-Admin-only; the public API can call only `link_open` / `link_save`, passwords are salted+hashed, 10 wrong attempts lock the link (Unlock button), links can be disabled, expired or deleted. Re-run `supabase/schema.sql` once to enable this.

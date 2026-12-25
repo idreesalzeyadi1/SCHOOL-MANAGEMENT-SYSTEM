@@ -8,6 +8,7 @@ import Accountant from './pages/accountant'
 import Teacher from './pages/teacher'
 import Student from './pages/student'
 import FrontDesk from './pages/frontdesk'
+import EntryLink from './pages/entrylink'
 
 function Guard({ role, children }) {
   const { user, loading } = useAuth()
@@ -55,6 +56,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/entry/:token" element={<EntryLink />} />
       {mount('super', SuperAdmin)}
       {mount('admin', Principal)}
       {mount('accountant', Accountant)}

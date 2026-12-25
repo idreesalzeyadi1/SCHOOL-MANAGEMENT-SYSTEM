@@ -253,3 +253,133 @@ create policy payment_claims_self_insert on public.payment_claims for insert
 drop policy if exists payments_self on public.payments;
 create policy payments_self on public.payments for select
   using (public.my_role() = 'student' and data->>'studentId' = public.my_student_id());
+
+-- ======================================================================================
+-- ACCESS LINKS (Super Admin only): a shareable link + username/password that lets one person
+-- enter marks for specific (class, subject) sheets of one exam — without a school account.
+-- The public (anon) API can ONLY call link_open / link_save; the table itself is Super-only.
+-- Passwords are stored salted + hashed (sha256); the service_role key is never used.
+-- ======================================================================================
+create table if not exists public.access_links (
+  token text primary key,
+  label text not null default '',
+  kind text not null default 'marks',
+  exam text not null,
+  scope jsonb not null default '[]'::jsonb,          -- [{ "cls": "10-A", "subject": "Maths" }, ...]
+  username text not null,
+  salt text not null default '',
+  pass_hash text not null default '',
+  active boolean not null default true,
+  allow_final boolean not null default true,         -- may the link user submit & lock a sheet?
+  expires_at timestamptz,
+  fails int not null default 0,                      -- wrong-password counter (locks at 10)
+  last_used timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table public.access_links enable row level security;
+drop policy if exists access_links_super on public.access_links;
+create policy access_links_super on public.access_links for all
+  using (public.my_role() = 'super') with check (public.my_role() = 'super');
+grant select, insert, update, delete on public.access_links to authenticated;
+
+create or replace function public._link_hash(p_salt text, p_pass text) returns text
+language sql immutable as $$ select encode(sha256(convert_to(p_salt || ':' || p_pass, 'utf8')), 'hex') $$;
+
+-- Super Admin: create or update a link. p_pass null/'' keeps the existing password when updating.
+create or replace function public.access_link_set(p_token text, p_label text, p_exam text, p_scope jsonb, p_user text,
+  p_pass text, p_expires timestamptz, p_active boolean, p_allow_final boolean) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r public.access_links; s text;
+begin
+  if coalesce(public.my_role(), '') <> 'super' then raise exception 'Only the Super Admin can manage access links'; end if;
+  if coalesce(trim(p_user), '') = '' then raise exception 'Username is required'; end if;
+  select * into r from public.access_links where token = p_token;
+  if not found then
+    if coalesce(p_pass, '') = '' then raise exception 'Password is required'; end if;
+    s := replace(gen_random_uuid()::text, '-', '');
+    insert into public.access_links(token, label, exam, scope, username, salt, pass_hash, active, allow_final, expires_at)
+    values (p_token, coalesce(p_label, ''), p_exam, coalesce(p_scope, '[]'::jsonb), trim(p_user), s, public._link_hash(s, p_pass), coalesce(p_active, true), coalesce(p_allow_final, true), p_expires);
+  else
+    update public.access_links set label = coalesce(p_label, label), exam = coalesce(p_exam, exam), scope = coalesce(p_scope, scope),
+      username = trim(p_user), active = coalesce(p_active, active), allow_final = coalesce(p_allow_final, allow_final), expires_at = p_expires, fails = 0
+    where token = p_token;
+    if coalesce(p_pass, '') <> '' then
+      s := replace(gen_random_uuid()::text, '-', '');
+      update public.access_links set salt = s, pass_hash = public._link_hash(s, p_pass), fails = 0 where token = p_token;
+    end if;
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- internal: validate credentials. Returns an error text (null = OK). Never raises, so the wrong-attempt counter is kept.
+create or replace function public._link_auth(p_token text, p_user text, p_pass text) returns text
+language plpgsql security definer set search_path = public as $$
+declare r public.access_links;
+begin
+  select * into r from public.access_links where token = p_token;
+  if not found or not r.active or (r.expires_at is not null and r.expires_at < now()) then return 'This link is not valid or has expired'; end if;
+  if r.fails >= 10 then return 'This link is locked after too many wrong attempts. Ask the administrator to reset it.'; end if;
+  if lower(r.username) <> lower(trim(coalesce(p_user, ''))) or r.pass_hash <> public._link_hash(r.salt, coalesce(p_pass, '')) then
+    update public.access_links set fails = fails + 1 where token = p_token;
+    return 'Wrong username or password';
+  end if;
+  update public.access_links set fails = 0, last_used = now() where token = p_token;
+  return null;
+end $$;
+
+-- public: log in to a link and get back only the allowed sheets
+create or replace function public.link_open(p_token text, p_user text, p_pass text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r public.access_links; sh jsonb := '[]'::jsonb; it jsonb; k text; studs jsonb; vals jsonb; tot numeric; subm boolean; err text;
+begin
+  err := public._link_auth(p_token, p_user, p_pass);
+  if err is not null then return jsonb_build_object('ok', false, 'error', err); end if;
+  select * into r from public.access_links where token = p_token;
+  for it in select * from jsonb_array_elements(r.scope) loop
+    k := r.exam || '|' || (it->>'cls') || '|' || (it->>'subject');
+    select coalesce(jsonb_agg(jsonb_build_object('id', id, 'roll', data->'roll', 'name', data->>'name', 'father', data->>'father') order by nullif(regexp_replace(coalesce(data->>'roll',''), '\D', '', 'g'), '')::int nulls last, data->>'name'), '[]'::jsonb)
+      into studs from public.students where data->>'cls' = it->>'cls';
+    select coalesce(jsonb_object_agg(data->>'studentId', data->'value'), '{}'::jsonb), max((data->>'total')::numeric), coalesce(bool_and((data->>'submitted')::boolean), false)
+      into vals, tot, subm from public.marks where data->>'key' = k;
+    sh := sh || jsonb_build_array(jsonb_build_object('key', k, 'cls', it->>'cls', 'subject', it->>'subject', 'students', studs, 'vals', vals, 'total', coalesce(tot, 100), 'submitted', subm));
+  end loop;
+  return jsonb_build_object('ok', true, 'label', r.label, 'exam', r.exam, 'allowFinal', r.allow_final, 'sheets', sh);
+end $$;
+
+-- public: save one sheet (draft or final). Only the sheets in the link's scope, only that class's students.
+create or replace function public.link_save(p_token text, p_user text, p_pass text, p_cls text, p_subject text, p_total numeric, p_vals jsonb, p_final boolean) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r public.access_links; k text; n int := 0; e record; cnt int; have int; locked boolean; err text;
+begin
+  err := public._link_auth(p_token, p_user, p_pass);
+  if err is not null then return jsonb_build_object('ok', false, 'error', err); end if;
+  select * into r from public.access_links where token = p_token;
+  if not exists (select 1 from jsonb_array_elements(r.scope) s where s->>'cls' = p_cls and s->>'subject' = p_subject) then raise exception 'This sheet is not part of your access'; end if;
+  if p_total is null or p_total <= 0 then raise exception 'Enter the total marks first'; end if;
+  if p_final and not r.allow_final then raise exception 'Final submission is not allowed on this link — save as draft'; end if;
+  k := r.exam || '|' || p_cls || '|' || p_subject;
+  select coalesce(bool_and((data->>'submitted')::boolean), false) into locked from public.marks where data->>'key' = k;
+  if locked then raise exception 'This sheet is already submitted and locked. Ask the administrator to unlock it.'; end if;
+  for e in select key as sid, value as v from jsonb_each_text(coalesce(p_vals, '{}'::jsonb)) loop
+    if e.v is null or e.v = '' then continue; end if;
+    if not exists (select 1 from public.students where id = e.sid and data->>'cls' = p_cls) then raise exception 'Unknown student for this class'; end if;
+    if e.v !~ '^[0-9]+(\.[0-9]+)?$' or e.v::numeric > p_total then raise exception 'Marks must be between 0 and the total (%)', p_total; end if;
+    insert into public.marks(id, data) values (k || '|' || e.sid, jsonb_build_object('key', k, 'exam', r.exam, 'cls', p_cls, 'subject', p_subject, 'studentId', e.sid, 'value', e.v::numeric, 'total', p_total, 'submitted', false, 'at', now()))
+    on conflict (id) do update set data = excluded.data;
+    n := n + 1;
+  end loop;
+  select count(*) into cnt from public.students where data->>'cls' = p_cls;
+  select count(*) into have from public.marks where data->>'key' = k;
+  if p_final then
+    if have < cnt then raise exception 'Enter marks for all % students before final submission', cnt; end if;
+    update public.marks set data = data || jsonb_build_object('submitted', true) where data->>'key' = k;
+  end if;
+  update public.marks set data = data || jsonb_build_object('total', p_total) where data->>'key' = k;
+  return jsonb_build_object('ok', true, 'saved', n, 'final', coalesce(p_final, false));
+end $$;
+
+revoke all on function public.access_link_set(text,text,text,jsonb,text,text,timestamptz,boolean,boolean) from public, anon;
+grant execute on function public.access_link_set(text,text,text,jsonb,text,text,timestamptz,boolean,boolean) to authenticated;
+revoke all on function public._link_auth(text,text,text) from public, anon, authenticated;
+grant execute on function public.link_open(text,text,text) to anon, authenticated;
+grant execute on function public.link_save(text,text,text,text,text,numeric,jsonb,boolean) to anon, authenticated;
