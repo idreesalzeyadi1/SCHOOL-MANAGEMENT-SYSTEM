@@ -38,7 +38,7 @@ export default function Certificates() {
   const recs = mode === 'class' ? db.students.filter((s) => s.cls === cls).sort((a, b) => (a.roll || 0) - (b.roll || 0)).map((s) => ({ name: s.name, father: s.father, cls: s.cls, grn: s.grn, dob: s.dob, gender: s.gender })) : mode === 'manual' ? [man] : [people.find((p) => p.id === rid)?.rec || { name: '' }]
   const build = (r) => {
     const c = { ...r, gender: gender || r.gender || 'Male' }; c.p = pron(c.gender)
-    return { design: t.id, badge: t.badge?.(c, xs), style: t.style, title: t.title, sub: t.sub, ribbon: t.ribbon, name: c.name, heading: ov.heading ?? t.heading?.(c, xs), body: ov.body ?? t.body(c, xs), details: t.details?.(c, xs), serial, date: fmtDate(date), sig1: sig1 || undefined, sig2: sig2 || undefined }
+    return { design: t.id, badge: t.badge?.(c, xs), style: t.style, title: t.title, sub: t.sub, ribbon: t.ribbon, name: c.name, heading: ov.heading ?? t.heading?.(c, xs), body: ov.body ?? t.body(c, xs), details: t.details?.(c, xs), leaveDate: t.leaveDate?.(c, xs), serial, date: fmtDate(date), sig1: sig1 || undefined, sig2: sig2 || undefined }
   }
   const first = build(recs[0] || { name: '' })
   const html = useMemo(() => certificateDoc([first]), [JSON.stringify(first)])   // eslint-disable-line

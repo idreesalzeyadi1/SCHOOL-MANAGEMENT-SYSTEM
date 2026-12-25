@@ -1,7 +1,7 @@
 import { school } from '../config'
 import { fmtDate } from './utils'
 
-export const pron = (g) => (String(g || '').toLowerCase().startsWith('f') ? { he: 'she', him: 'her', his: 'her', He: 'She', His: 'Her', son: 'daughter', so: 'D/o' } : { he: 'he', him: 'him', his: 'his', He: 'He', His: 'His', son: 'son', so: 'S/o' })
+export const pron = (g) => (String(g || '').toLowerCase().startsWith('f') ? { he: 'she', him: 'her', his: 'her', He: 'She', His: 'Her', son: 'daughter', so: 'D/O', Ms: 'Ms.' } : { he: 'he', him: 'him', his: 'his', He: 'He', His: 'His', son: 'son', so: 'S/O', Ms: 'Mr.' })
 const D = (v) => (v ? fmtDate(v) : '____________')
 const V = (v, d = '____________') => (v && String(v).trim() ? v : d)
 
@@ -49,9 +49,9 @@ export const CERT_TYPES = [
     body: (c, x) => `${school.name} sincerely appreciates ${c.name || '____'} for ${V(x.why, 'dedicated service and valuable contribution to the school')}. Your hard work and commitment inspire the whole team.` },
 
   { id: 'slc', group: 'Student', label: 'School Leaving (SLC)', style: 'formal', title: 'SCHOOL LEAVING CERTIFICATE',
-    fields: [{ k: 'adm', label: 'Date of admission', type: 'date' }, { k: 'leave', label: 'Date of leaving', type: 'date' }, { k: 'last', label: 'Last class attended', ph: 'Class 9' }, { k: 'conduct', label: 'Conduct', type: 'select', opts: ['Excellent', 'Very Good', 'Good', 'Satisfactory'], def: 'Good' }, { k: 'reason', label: 'Reason for leaving', ph: 'Parents’ request / Transfer' }, { k: 'remarks', label: 'Remarks', ph: 'Fees cleared up to date' }],
-    body: (c, x) => `This is to certify that ${c.name || '____'}, ${c.p.so} ${V(c.father)}, was a bonafide student of this school. ${c.p.His} date of birth as per our record is ${D(c.dob)}. All dues have been cleared and ${c.p.he} is hereby permitted to leave the school. We wish ${c.p.him} every success in life.`,
-    details: (c, x) => [['Student name', c.name], [c.p.son === 'daughter' ? 'Daughter of' : 'Son of', c.father], ['GRN / Admission no.', c.grn], ['Date of birth', D(c.dob)], ['Last class attended', V(x.last, c.cls)], ['Date of admission', D(x.adm)], ['Date of leaving', D(x.leave)], ['Conduct', V(x.conduct, 'Good')], ['Reason for leaving', V(x.reason, '—')], ['Remarks', V(x.remarks, '—')]] },
+    fields: [{ k: 'last', label: 'Class passed (e.g. VIII)', ph: 'VIII' }, { k: 'exam', label: 'Examination', ph: 'annual examination' }, { k: 'year', label: 'Exam year', ph: String(new Date().getFullYear()) }, { k: 'grade', label: 'Grade awarded (optional)', ph: 'B' }, { k: 'leave', label: 'Date of leaving', type: 'date' }],
+    body: (c, x) => `This is to certify that **${c.p.Ms} ${(c.name || '____').toUpperCase()}** ${c.p.so.replace('/', '/').toUpperCase()} **${(c.father || '____').toUpperCase()}** has passed ${c.p.his} **${V(x.last, c.cls || '____')}** in ${V(x.exam, 'annual examination')} ${V(x.year, new Date().getFullYear())} from **${school.name}** as a regular student${x.grade ? ` and was awarded with ${x.grade} grade in ${c.p.his} ${V(x.exam, 'annual examination')}` : ''}.\n\nWe found ${c.p.him} regular, punctual and hardworking during ${c.p.his} studies.`,
+    leaveDate: (c, x) => D(x.leave) },
   { id: 'bonafide', group: 'Student', label: 'Bonafide Certificate', style: 'formal', title: 'BONAFIDE CERTIFICATE',
     fields: [{ k: 'session', label: 'Session', ph: school.session }, { k: 'purpose', label: 'Purpose', ph: 'Passport / bank / scholarship' }],
     body: (c, x) => `This is to certify that ${c.name || '____'}, ${c.p.so} ${V(c.father)}, GRN ${V(c.grn, '____')}, is a bonafide student of this school and is currently enrolled in Class ${V(c.cls, '____')} for the session ${V(x.session, school.session)}. ${c.p.His} date of birth as per school record is ${D(c.dob)}.\n\nThis certificate is issued on ${c.p.his} request${x.purpose ? ` for the purpose of ${x.purpose}` : ''}.` },

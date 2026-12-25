@@ -400,7 +400,7 @@ function certPage(c) {
   const logo = (col = '#f5c542') => school.logo ? `<img src="${e(absUrl(school.logo))}" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:contain">` : LOGO_FALLBACK(col)
   const sig = (label, img, inv) => `<div class="sg1">${img && school.signature ? `<img src="${e(absUrl(school.signature))}" onerror="this.style.display='none'" ${inv ? 'style="filter:brightness(0) invert(1)"' : ''}>` : '<span class="sp"></span>'}<div class="sgl">${e(label)}</div></div>`
   const sigs = (inv, l1 = 'Class Teacher') => `<div class="sigs">${sig(c.sig1 || l1, false, inv)}${sig(c.sig2 || 'Principal', true, inv)}</div>`
-  const p = (t) => e(t || '').replace(/\n/g, '<br>')
+  const p = (t) => e(t || '').replace(/\*\*(.+?)\*\*/g, '<b><i>$1</i></b>').replace(/\n/g, '<br>')
   const ref = `<div class="ref">Certificate No: ${e(c.serial || '')} &nbsp;•&nbsp; Date: ${e(c.date || '')}</div>`
   const sch = `<div class="sch">${e((school.name || '').toUpperCase())}</div>`
   const core = `<div class="nm">${e(c.name || '')}</div><div class="hd">${e(c.heading || '')}</div><p>${p(c.body)}</p>`
@@ -453,12 +453,10 @@ function certPage(c) {
   const pg = (inner) => `<div class="cert p d-${d}">${inner}</div>`
   const letterhead = `<div class="lh"><div class="lgb">${logo('#0a4636')}</div><div class="lht"><h1>${e((school.name || '').toUpperCase())}</h1><div class="s">${e(school.tagline || '')}${school.city ? ' • ' + e(school.city) : ''}</div>${school.whatsapp ? `<div class="s">Contact: ${e(school.whatsapp)}</div>` : ''}</div></div>`
   if (d === 'slc') {
-    const rows = (c.details || []).map(([k, v], i) => `<div class="r"><span class="n">${i + 1}.</span><span class="k">${e(k)}</span><span class="v">${e(v || '—')}</span></div>`).join('')
-    return pg(`<div class="fr"><div class="top"><div class="lgb">${logo('#1e3a8a')}</div><div class="tt"><h1>${e((school.name || '').toUpperCase())}</h1><div class="s">${e(school.tagline || '')}${school.city ? ' • ' + e(school.city) : ''}</div></div><div class="no"><div>SLC No.</div><b>${e(c.serial || '')}</b><div>Date</div><b>${e(c.date || '')}</b></div></div>
-      <div class="ti"><span>${e(c.title)}</span></div><div class="rows">${rows}</div>
-      <p class="cr">${p(c.body)}</p>${stamp}
-      <div class="sigs3">${sig(c.sig1 || 'Class Teacher', false)}${sig('Office In-charge', false)}${sig(c.sig2 || 'Principal', true)}</div>
-      <div class="ft">Original copy • Issued from the school register • Any alteration makes this certificate invalid.</div></div>`)
+    return pg(`${logoWm('left:50%;top:50%;margin:-62mm 0 0 -62mm', 124, 0.07)}<div class="fr"><div class="hd0"><div class="lgb">${logo('#0a4636')}</div><div class="tt"><h1>${e(school.name)}</h1><div class="ad">${e(school.tagline || '')}${school.city ? (school.tagline ? ', ' : '') + e(school.city) : ''}</div>${school.whatsapp ? `<div class="ad">Contact: ${e(school.whatsapp)}</div>` : ''}</div></div>
+      <div class="ti"><span>${e(c.title)}</span></div><div class="txt">${p(c.body)}</div>
+      <div class="dl">Date of Leaving: <b>${e(c.leaveDate || '____________')}</b></div>
+      <div class="di"><div>Date of Issue: <b>${e(c.date || '')}</b><br><small>Certificate No: ${e(c.serial || '')}</small></div>${sig(c.sig2 || 'PRINCIPAL', true)}</div></div>`)
   }
   if (d === 'bonafide') {
     return pg(`<div class="fr">${letterhead}<div class="bar"></div><div class="meta"><div><b>Ref:</b> ${e(c.serial || '')}</div><div><b>Date:</b> ${e(c.date || '')}</div></div>
@@ -557,14 +555,13 @@ const CERT_CSS = `*{-webkit-print-color-adjust:exact;print-color-adjust:exact;bo
 .d-service .nm{left:0;right:0;top:84mm;text-align:center;font-family:"Great Vibes","Brush Script MT",cursive;font-size:44pt;color:#e9c46a;line-height:1.2} .d-service .nl{left:80mm;right:80mm;top:106mm;border-top:.35mm solid #e9c46a}
 .d-service .hd{left:40mm;right:40mm;top:110mm;text-align:center;font-weight:700;font-size:12pt;color:#fff} .d-service p{left:48mm;right:48mm;top:120mm;text-align:center;font-size:11pt;line-height:1.75;color:#d5e5dc}
 .d-service .sigs{left:60mm;right:60mm;bottom:19mm;justify-content:space-between} .d-service .sgl{border-top-color:#e9c46a;color:#e9c46a} .d-service .ref{left:0;right:0;bottom:11mm;text-align:center;color:#9fb8ab}
-/* ---- SLC (official form) ---- */
-.d-slc{font-family:"Segoe UI",Arial,sans-serif} .d-slc .fr{inset:0;border:.5mm solid #1e3a8a;outline:.5mm solid #1e3a8a;outline-offset:-2.2mm;margin:6mm;padding:10mm 12mm 8mm;display:flex;flex-direction:column}
-.d-slc .top{display:flex;align-items:center;gap:5mm;padding-bottom:3mm;border-bottom:.9mm double #1e3a8a} .d-slc .lgb{width:22mm;height:22mm;flex:none;display:flex;align-items:center;justify-content:center} .d-slc .tt{flex:1;text-align:center} .d-slc h1{margin:0;font-size:19pt;color:#1e3a8a} .d-slc .s{font-size:9pt;color:#475569}
-.d-slc .no{font-size:7.5pt;color:#475569;text-align:right;line-height:1.35;min-width:30mm;border:.3mm solid #94a3b8;padding:1.5mm 2.5mm;border-radius:1mm} .d-slc .no b{display:block;font-size:9.5pt;color:#0f172a}
-.d-slc .ti{text-align:center;margin:6mm 0 4mm} .d-slc .ti span{font-size:14.5pt;font-weight:800;color:#1e3a8a;letter-spacing:1.5px;border-top:.5mm solid #1e3a8a;border-bottom:.5mm solid #1e3a8a;padding:1.5mm 8mm}
-.d-slc .r{display:flex;align-items:flex-end;gap:2mm;padding:2.1mm 0;font-size:11pt} .d-slc .n{width:7mm;color:#64748b} .d-slc .k{width:56mm;color:#334155;flex:none} .d-slc .v{flex:1;font-weight:700;border-bottom:.3mm dotted #64748b;min-height:6mm;color:#0f172a}
-.d-slc .cr{margin-top:5mm;font-size:10.5pt;line-height:1.7;text-align:justify;color:#334155} .d-slc .stamp{position:relative;margin:4mm 0 0 auto}
-.d-slc .sigs3{margin-top:auto;padding-top:8mm;display:flex;justify-content:space-between;align-items:flex-end} .d-slc .ft{margin-top:4mm;text-align:center;font-size:7.5pt;color:#94a3b8;border-top:.3mm dashed #cbd5e1;padding-top:1.5mm}
+/* ---- SLC (simple formal letter, Times) ---- */
+.d-slc{font-family:"Times New Roman",Times,serif;color:#111} .d-slc .fr{inset:0;padding:16mm 20mm 14mm;display:flex;flex-direction:column}
+.d-slc .hd0{display:flex;align-items:center;gap:6mm;border-bottom:.8mm solid #0a4636;padding-bottom:4mm} .d-slc .lgb{width:26mm;height:26mm;flex:none;display:flex;align-items:center;justify-content:center} .d-slc .tt{flex:1;text-align:center}
+.d-slc h1{margin:0;font-size:27pt;font-weight:900;color:#0a2a20;letter-spacing:.5px;line-height:1.1;text-decoration:underline;text-decoration-color:#f5a524;text-decoration-thickness:.7mm;text-underline-offset:1.2mm} .d-slc .ad{font-size:10.5pt;font-style:italic;font-weight:600;margin-top:1.4mm;color:#334155}
+.d-slc .ti{text-align:center;margin:18mm 0 12mm} .d-slc .ti span{font-size:20pt;font-weight:700;text-decoration:underline;text-underline-offset:1.6mm;letter-spacing:.5px}
+.d-slc .txt{font-size:15pt;line-height:2.1;text-align:justify;text-indent:14mm;position:relative} .d-slc .txt b i{font-weight:800}
+.d-slc .dl{margin-top:22mm;font-size:14pt;position:relative} .d-slc .di{margin-top:8mm;display:flex;justify-content:space-between;align-items:flex-end;font-size:14pt;position:relative} .d-slc .di small{font-size:8.5pt;color:#64748b} .d-slc .sgl{font-weight:700;font-size:13pt;border-top:.4mm solid #111;font-family:inherit}
 /* ---- Bonafide (letter, blue) ---- */
 .d-bonafide .fr{inset:0;margin:8mm;border:.35mm solid #1e3a8a;padding:12mm 15mm 8mm;display:flex;flex-direction:column}
 .d-bonafide .lh{display:flex;align-items:center;gap:6mm} .d-bonafide .lgb{width:24mm;height:24mm;flex:none;display:flex;align-items:center;justify-content:center} .d-bonafide h1{margin:0;font-size:20pt;color:#1e3a8a;line-height:1.1} .d-bonafide .s{font-size:9pt;color:#64748b;margin-top:.8mm}
