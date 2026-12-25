@@ -1,3 +1,4 @@
+import StudentFees from './studentfees'
 import Announcements from './announcements'
 import { Link, Route, useNavigate } from 'react-router-dom'
 import { Download, FileText, Megaphone, Printer, Star, ClipboardCheck, ShieldCheck, Award, Target, CalendarCheck } from 'lucide-react'
@@ -164,5 +165,5 @@ function AnnouncementsOld() {
 }
 
 export default function Student() {
-  return (<><Route index element={<Dashboard />} /><Route path="attendance" element={<Attendance />} /><Route path="timetable" element={<Timetable />} /><Route path="homework" element={<Homework />} /><Route path="exams" element={<Exams />} /><Route path="results" element={<Results />} /><Route path="announcements" element={<Announcements />} /><Route path="profile" element={<ProfilePage />} /></>)
+  return (<><Route index element={<Dashboard />} /><Route path="attendance" element={<Attendance />} /><Route path="timetable" element={<Timetable />} /><Route path="homework" element={<Homework />} /><Route path="exams" element={<Exams />} /><Route path="fees" element={<StudentFees />} /><Route path="results" element={<Results />} /><Route path="announcements" element={<Announcements />} /><Route path="profile" element={<ProfilePage />} /></>)
 }

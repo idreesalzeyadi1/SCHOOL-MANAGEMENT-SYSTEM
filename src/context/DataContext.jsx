@@ -14,7 +14,7 @@ export const TABLES = {
   visitors: 'visitors', appointments: 'appointments', followUps: 'follow_ups', announcements: 'announcements',
   exams: 'exams', calendar: 'calendar_events', campuses: 'campuses', admins: 'admins', staff: 'staff', classes: 'classes',
   subjects: 'subjects', parents: 'parents', homework: 'homework', materials: 'materials', lessonPlans: 'lesson_plans',
-  auditLogs: 'audit_logs', credentials: 'credentials', leaveRequests: 'leave_requests', gatePasses: 'gate_passes', admissions: 'admissions', timetable: 'timetable', settings: 'settings', expenses: 'expenses', salaries: 'salaries', payScales: 'pay_scales',
+  auditLogs: 'audit_logs', credentials: 'credentials', leaveRequests: 'leave_requests', gatePasses: 'gate_passes', admissions: 'admissions', timetable: 'timetable', settings: 'settings', expenses: 'expenses', salaries: 'salaries', payScales: 'pay_scales', claims: 'payment_claims',
 }
 const empty = () => ({ ...Object.fromEntries(Object.keys(TABLES).map((k) => [k, []])), attendance: {}, marks: {}, markRows: [], profiles: [], loaded: false })
 const toRow = (r) => ({ id: r.id, ...(r.data || {}) })
@@ -102,6 +102,21 @@ export function DataProvider({ children }) {
         patch('vouchers', voucherId, { paid: Math.min(v.payable, v.paid + amt) })
         log(`Fee payment ${rec.id} recorded (${amt})`, by); return rec
       },
+      // ---- online payment claims: parent submits, accountant verifies ----
+      submitClaim: (c) => add('claims', { id: 'CLM-' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase(), status: 'pending', at: new Date().toISOString(), ...c }),
+      approveClaim: (claim, amount, by) => {
+        let left = Number(amount); const recs = []
+        for (const vid of claim.voucherIds || []) {
+          const v = ref.current.vouchers.find((x) => x.id === vid); if (!v || left <= 0) continue
+          const pay = Math.min(left, v.payable - v.paid); if (pay <= 0) continue
+          const rec = add('payments', { id: `REC-${yr}-${pad(ref.current.payments.length + 1)}`, voucherId: vid, studentId: v.studentId, amount: pay, channel: claim.method, ref: claim.txnId, remarks: 'Online payment ' + claim.id, by, at: new Date().toISOString() })
+          patch('vouchers', vid, { paid: Math.min(v.payable, v.paid + pay) }); recs.push(rec); left -= pay
+        }
+        log(`Online payment ${claim.id} approved (${Number(amount) - left})`, by)
+        patch('claims', claim.id, { status: 'approved', approvedAmount: Number(amount) - left, receiptIds: recs.map((r) => r.id), reviewedBy: by, reviewedAt: new Date().toISOString() })
+        return recs
+      },
+      rejectClaim: (id, reason, by) => { patch('claims', id, { status: 'rejected', reason, reviewedBy: by, reviewedAt: new Date().toISOString() }); log('Online payment claim rejected', by) },
       issueVoucher: ({ studentId, payable, label, term, due, items }) =>
         add('vouchers', { id: `VCH-${yr}-${pad(ref.current.vouchers.length + 1)}`, studentId, label, term, issue: today(), due, payable: Number(payable), paid: 0, items: items || [{ head: term || 'Fee', amount: Number(payable) }] }),
       saveSettings: (vals) => {

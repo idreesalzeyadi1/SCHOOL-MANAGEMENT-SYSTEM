@@ -24,6 +24,13 @@ function build(role, db, user) {
     const od = db.vouchers.filter((v) => v.payable > v.paid && v.due && daysBetween(v.due, t) > 0)
     if (od.length) n.push({ id: 'od-' + od.length, title: `${od.length} overdue fee voucher(s)`, text: 'Open dues to follow up.', to: role === 'accountant' ? 'dues' : 'fees' })
   }
+  if (role === 'admin' || role === 'super' || role === 'accountant') {
+    const op = db.claims.filter((c) => c.status === 'pending').length
+    if (op) n.push({ id: 'claims-' + op, title: `${op} online payment(s) to verify`, text: 'Parents submitted a JazzCash / Easypaisa / bank transaction.', to: 'online-payments' })
+  }
+  if (role === 'student') {
+    db.claims.filter((c) => c.status !== 'pending').slice(0, 3).forEach((c) => n.push({ id: 'claim-' + c.id + c.status, title: c.status === 'approved' ? 'Your fee payment was approved' : 'Your fee payment was rejected', text: c.status === 'approved' ? 'Receipt is available in My Fees.' : (c.reason || 'Please contact the school office.'), at: c.reviewedAt, to: 'fees' }))
+  }
   if (role === 'frontdesk') {
     const ap = db.appointments.filter((a) => a.date === t).length
     if (ap) n.push({ id: 'ap-' + t + ap, title: `${ap} appointment(s) today`, text: 'See the appointments calendar.', to: 'appointments' })

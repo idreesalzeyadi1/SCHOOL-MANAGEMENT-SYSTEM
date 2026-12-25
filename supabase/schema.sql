@@ -235,3 +235,21 @@ drop policy if exists homework_teacher_write on public.homework;
 create policy homework_teacher_write on public.homework for all
   using (public.my_role() = 'teacher' and public.my_perm('homework', false) and data->>'cls' = any(public.my_classes()))
   with check (public.my_role() = 'teacher' and public.my_perm('homework', false) and data->>'cls' = any(public.my_classes()));
+
+-- ---------- ONLINE FEE PAYMENT CLAIMS (parent pays by JazzCash / Easypaisa / bank, accountant verifies) ----------
+create table if not exists public.payment_claims (id text primary key, data jsonb not null default '{}'::jsonb, created_at timestamptz not null default now());
+alter table public.payment_claims enable row level security;
+drop policy if exists payment_claims_staff on public.payment_claims;
+create policy payment_claims_staff on public.payment_claims for all
+  using (public.my_role() in ('super','admin','accountant')) with check (public.my_role() in ('super','admin','accountant'));
+-- a student can read their own claims and file new PENDING ones for themselves; they can never approve or edit
+drop policy if exists payment_claims_self_read on public.payment_claims;
+create policy payment_claims_self_read on public.payment_claims for select
+  using (public.my_role() = 'student' and data->>'studentId' = public.my_student_id());
+drop policy if exists payment_claims_self_insert on public.payment_claims;
+create policy payment_claims_self_insert on public.payment_claims for insert
+  with check (public.my_role() = 'student' and data->>'studentId' = public.my_student_id() and data->>'status' = 'pending');
+-- and read their own fee receipts
+drop policy if exists payments_self on public.payments;
+create policy payments_self on public.payments for select
+  using (public.my_role() = 'student' and data->>'studentId' = public.my_student_id());

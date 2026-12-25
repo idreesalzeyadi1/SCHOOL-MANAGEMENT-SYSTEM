@@ -303,3 +303,292 @@ export function printIdCards(students) {
   })
   return true
 }
+
+// Award lists: one sheet per (class, subject). sheets = [{cls, subject, rows:[{roll,name,father,marks}]}]
+export function printAwardLists(sheets, { exam = '', date = '', total = '', session = '' } = {}) {
+  const w = window.open('', '_blank', 'width=900,height=1000'); if (!w) return false
+  const esc = escH; const PER = 28
+  const pages = []
+  sheets.forEach((sh) => {
+    const chunks = []; for (let i = 0; i < Math.max(sh.rows.length, 1); i += PER) chunks.push(sh.rows.slice(i, i + PER))
+    chunks.forEach((rows, ci) => {
+      const blanks = ci === chunks.length - 1 ? Math.max(0, 0) : 0
+      pages.push(`<section><div class="in">
+      ${school.logo ? logoWm('left:50%;top:50%;margin:-55mm 0 0 -55mm', 110, 0.07) : `<div class="wm">${esc((school.name || '').toUpperCase())}</div>`}
+      <div class="top">${logoTag('lg')}<div class="tt"><h1>${esc(school.name.toUpperCase())}</h1><div class="s">${esc(school.tagline || '')}${school.city ? ' • ' + esc(school.city) : ''}</div></div><div class="lg2"></div></div>
+      <div class="tag"><span>AWARD LIST</span></div>
+      <div class="meta"><div><b>Exam:</b> ${esc(exam)}</div><div><b>Class:</b> ${esc(sh.cls)}</div><div><b>Subject:</b> ${esc(sh.subject)}</div><div><b>Date:</b> ${esc(date || '____ / ____ / ________')}</div><div><b>Total marks:</b> ${esc(total || '______')}</div></div>
+      <table><thead><tr><th style="width:11mm">Sr.</th><th style="width:13mm">Roll</th><th>Student name</th><th>Father name</th><th style="width:24mm">Marks</th><th style="width:30mm">Signature</th></tr></thead><tbody>
+      ${rows.map((r, i) => `<tr><td>${ci * PER + i + 1}</td><td>${esc(r.roll ?? '')}</td><td class="l">${esc(r.name)}</td><td class="l">${esc(r.father || '')}</td><td><b>${esc(r.marks ?? '')}</b></td><td></td></tr>`).join('') || '<tr><td colspan="6" style="padding:8mm">No students in this class.</td></tr>'}
+      </tbody></table>
+      <div class="sg"><div class="sgb2"><div class="sgl">Subject Teacher</div></div><div class="sgb2"><div class="sgl">Examination In-charge</div></div>${signBlock('Principal')}</div>
+      <div class="ft">${esc(school.name)} • ${esc(sh.cls)} • ${esc(sh.subject)} • Page ${ci + 1} of ${chunks.length}${session ? ' • Session ' + esc(session) : ''}</div>
+    </div></section>`)
+    })
+  })
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Award List</title><style>
+  @page{size:A4;margin:8mm} ${PRINT_BASE}
+  section{page-break-after:always;border:2.2mm solid #0a4636;padding:1.2mm;height:281mm;display:flex} section:last-child{page-break-after:auto}
+  .in{border:.5mm solid #f5a524;flex:1;position:relative;padding:5mm 8mm 4mm;display:flex;flex-direction:column;overflow:hidden}
+  .wm{position:absolute;left:-10mm;right:-10mm;top:48%;transform:rotate(-28deg);text-align:center;font-size:36pt;font-weight:900;color:#0a4636;opacity:.05;letter-spacing:2mm;white-space:nowrap}
+  .top{display:flex;align-items:center;gap:4mm;padding-bottom:3mm;border-bottom:.7mm solid #f5a524;position:relative} .lg{height:16mm;width:16mm;object-fit:contain} .lg2{width:16mm;flex:none} .tt{flex:1;text-align:center}
+  h1{margin:0;font-size:17pt;color:#0a4636;letter-spacing:.5px;line-height:1.1} .s{color:#64748b;font-size:9pt;margin-top:1mm}
+  .tag{text-align:center;margin:3mm 0 2.5mm;position:relative} .tag span{display:inline-block;background:#0a4636;color:#fff;padding:1.3mm 8mm;border-radius:99px;font-weight:800;font-size:10pt;letter-spacing:1.6px;border:.5mm solid #f5a524}
+  .meta{display:flex;flex-wrap:wrap;gap:2mm 6mm;justify-content:space-between;font-size:9.5pt;color:#334155;border:.3mm solid #cbd5e1;border-radius:2mm;padding:2mm 3mm;margin-bottom:3mm;position:relative;background:rgba(240,249,245,.7)}
+  table{width:100%;border-collapse:collapse;position:relative;font-size:10pt} th{background:#0a4636;color:#fff;padding:1.8mm 1.5mm;font-size:9pt;border:.3mm solid #0a4636}
+  td{border:.3mm solid #94a3b8;padding:0 1.5mm;height:7.6mm;text-align:center} td.l{text-align:left} tbody tr:nth-child(even){background:rgba(10,70,54,.04)}
+  .sg{margin-top:auto;padding-top:6mm;display:flex;justify-content:space-between;align-items:flex-end;position:relative} .sgb,.sgb2{text-align:center;min-width:45mm} .sgb img{display:block;margin:0 auto 1mm} .sgb2{padding-top:10mm} .sgl{border-top:.4mm solid #475569;padding-top:1.2mm;font-size:9pt;color:#334155}
+  .ft{margin-top:3mm;text-align:center;font-size:7.5pt;color:#94a3b8;border-top:.3mm dashed #cbd5e1;padding-top:1.5mm;position:relative}
+  </style></head><body>${pages.join('')}<script>window.onload=()=>setTimeout(()=>window.print(),500)</script></body></html>`)
+  w.document.close(); return true
+}
+
+const PRINT_L = `@page{size:A4 landscape;margin:8mm} ${PRINT_BASE}
+section{page-break-after:always;border:2mm solid #0a4636;padding:1mm;min-height:194mm;display:flex} section:last-child{page-break-after:auto}
+.in{border:.45mm solid #f5a524;flex:1;position:relative;padding:4mm 6mm 3mm;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;gap:4mm;padding-bottom:2mm;border-bottom:.6mm solid #f5a524;position:relative} .lg{height:13mm;width:13mm;object-fit:contain} .lg2{width:13mm;flex:none} .tt{flex:1;text-align:center}
+h1{margin:0;font-size:15pt;color:#0a4636;line-height:1.1} .s{color:#64748b;font-size:8.5pt;margin-top:.6mm}
+.tag{text-align:center;margin:2mm 0;position:relative} .tag span{display:inline-block;background:#0a4636;color:#fff;padding:1mm 7mm;border-radius:99px;font-weight:800;font-size:9.5pt;letter-spacing:1.4px;border:.4mm solid #f5a524}
+.meta{display:flex;flex-wrap:wrap;gap:1mm 6mm;justify-content:space-between;font-size:9pt;color:#334155;border:.3mm solid #cbd5e1;border-radius:2mm;padding:1.5mm 3mm;margin-bottom:2mm;position:relative}
+table{width:100%;border-collapse:collapse;position:relative;font-size:8.5pt} th{background:#0a4636;color:#fff;padding:1.3mm 1mm;font-size:7.8pt;border:.25mm solid #0a4636} th small{display:block;font-weight:500;opacity:.8}
+td{border:.25mm solid #94a3b8;padding:0 1mm;height:6.3mm;text-align:center} td.l{text-align:left;white-space:nowrap} tbody tr:nth-child(even){background:rgba(10,70,54,.045)} .bad{color:#b91c1c;font-weight:800} .dr{color:#b45309} .pos{font-weight:800;color:#0a4636}
+.sg{margin-top:auto;padding-top:5mm;display:flex;justify-content:space-between;align-items:flex-end;position:relative} .sgb,.sgb2{text-align:center;min-width:48mm} .sgb img{display:block;margin:0 auto 1mm} .sgb2{padding-top:8mm} .sgl{border-top:.35mm solid #475569;padding-top:1mm;font-size:8.5pt;color:#334155}
+.ft{margin-top:2mm;text-align:center;font-size:7pt;color:#94a3b8;border-top:.3mm dashed #cbd5e1;padding-top:1mm;position:relative} .note{font-size:7.5pt;color:#64748b;margin-top:1.5mm;position:relative}`
+const lHead = (title, metaHtml) => `${logoWm('left:50%;top:50%;margin:-45mm 0 0 -45mm', 90, 0.06)}
+<div class="top">${logoTag('lg')}<div class="tt"><h1>${escH((school.name || '').toUpperCase())}</h1><div class="s">${escH(school.tagline || '')}${school.city ? ' • ' + escH(school.city) : ''}</div></div><div class="lg2"></div></div>
+<div class="tag"><span>${title}</span></div><div class="meta">${metaHtml}</div>`
+const lFoot = (txt) => `<div class="sg"><div class="sgb2"><div class="sgl">Class Teacher</div></div><div class="sgb2"><div class="sgl">Examination In-charge</div></div>${signBlock('Principal', 40)}</div><div class="ft">${escH(txt)}</div>`
+const openL = (title, pages) => { const w = window.open('', '_blank', 'width=1100,height=800'); if (!w) return false
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${title}</title><style>${PRINT_L}</style></head><body>${pages.join('')}<script>window.onload=()=>setTimeout(()=>window.print(),500)</script></body></html>`); w.document.close(); return true }
+
+// Master sheet (cross-check): one landscape page set per class. sheets = [{cls, subjects:[{name,total}], rows:[{roll,name,marks:{subject:value}, sum,max,pct,grade,position}]}]
+export function printMasterSheets(sheets, { exam = '', passMark = 33 } = {}) {
+  const PER = 22; const pages = []
+  sheets.forEach((sh) => {
+    const chunks = []; for (let i = 0; i < Math.max(sh.rows.length, 1); i += PER) chunks.push(sh.rows.slice(i, i + PER))
+    chunks.forEach((rows, ci) => pages.push(`<section><div class="in">${lHead('MASTER SHEET', `<div><b>Exam:</b> ${escH(exam)}</div><div><b>Class:</b> ${escH(sh.cls)}</div><div><b>Students:</b> ${sh.rows.length}</div><div><b>Pass mark:</b> ${passMark}%</div><div><b>Printed:</b> ${escH(fmtDate(new Date().toISOString()))}</div>`)}
+    <table><thead><tr><th style="width:8mm">Sr.</th><th style="width:10mm">Roll</th><th>Student name</th>${sh.subjects.map((s) => `<th>${escH(s.name)}<small>/ ${s.total}</small></th>`).join('')}<th>Total<small>/ ${sh.subjects.reduce((a, s) => a + s.total, 0)}</small></th><th>%</th><th>Grade</th><th>Pos.</th></tr></thead><tbody>
+    ${rows.map((r, i) => `<tr><td>${ci * PER + i + 1}</td><td>${escH(r.roll ?? '')}</td><td class="l">${escH(r.name)}</td>${sh.subjects.map((s) => { const m = r.marks[s.name]; if (!m) return '<td>—</td>'; const bad = m.value / s.total * 100 < passMark; return `<td class="${bad ? 'bad' : ''}">${escH(m.value)}${m.draft ? '<sup class="dr">*</sup>' : ''}</td>` }).join('')}<td><b>${r.sum}</b></td><td>${r.pct == null ? '—' : r.pct.toFixed(1)}</td><td>${escH(r.grade || '—')}</td><td class="pos">${r.position || '—'}</td></tr>`).join('') || `<tr><td colspan="${sh.subjects.length + 7}" style="padding:6mm">No students.</td></tr>`}
+    </tbody></table>
+    <div class="note">Red = below pass mark • — = marks not entered • <span class="dr">*</span> = draft (not yet submitted by teacher). Please verify every entry and report errors to the examination in-charge.</div>
+    ${lFoot(`${school.name} • Master sheet • ${sh.cls} • ${exam} • Page ${ci + 1} of ${chunks.length}`)}</div></section>`))
+  })
+  return openL('Master Sheet', pages)
+}
+
+// Top-N standings. groups = [{cls, rows:[{position,name,roll,father,sum,max,pct,grade}]}]
+export function printStandings(groups, { exam = '', top = 3 } = {}) {
+  const medal = ['#f5a524', '#94a3b8', '#b45309']
+  const cards = groups.map((g) => `<div class="cg"><div class="ch">Class ${escH(g.cls)}</div><table><thead><tr><th style="width:12mm">Pos.</th><th>Student</th><th>Father name</th><th>Marks</th><th>%</th><th>Grade</th></tr></thead><tbody>
+    ${g.rows.map((r) => `<tr><td><span class="md" style="background:${medal[r.position - 1] || '#0a4636'}">${r.position}</span></td><td class="l"><b>${escH(r.name)}</b><br><small>Roll ${escH(r.roll ?? '')}</small></td><td class="l">${escH(r.father || '')}</td><td>${r.sum} / ${r.max}</td><td><b>${r.pct.toFixed(1)}%</b></td><td>${escH(r.grade)}</td></tr>`).join('') || '<tr><td colspan="6" style="padding:4mm">No results yet.</td></tr>'}</tbody></table></div>`)
+  const per = 3; const pages = []
+  for (let i = 0; i < Math.max(cards.length, 1); i += per) pages.push(`<section><div class="in">${lHead('TOP POSITIONS', `<div><b>Exam:</b> ${escH(exam)}</div><div><b>Showing:</b> Top ${top} per class</div><div><b>Date:</b> ${escH(fmtDate(new Date().toISOString()))}</div>`)}
+    <div class="grid">${cards.slice(i, i + per).join('')}</div>${lFoot(`${school.name} • Top ${top} standings • ${exam}`)}</div></section>`)
+  const extra = '<style>.cg{margin-bottom:3mm;position:relative}.ch{background:#f5a524;color:#3b2500;font-weight:800;padding:1mm 3mm;font-size:9.5pt;border-radius:1.5mm 1.5mm 0 0}.md{display:inline-block;width:6mm;height:6mm;line-height:6mm;border-radius:50%;color:#fff;font-weight:800}td small{color:#64748b}.cg td{height:8mm}</style>'
+  const w = window.open('', '_blank', 'width=1100,height=800'); if (!w) return false
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Top Positions</title><style>${PRINT_L}</style>${extra}</head><body>${pages.join('')}<script>window.onload=()=>setTimeout(()=>window.print(),500)</script></body></html>`); w.document.close(); return true
+}
+
+// ---- Certificates: one distinct design per certificate type ----
+const CERT_FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Great+Vibes&family=Playfair+Display:ital,wght@0,600;0,800;1,500&display=swap" rel="stylesheet">'
+const PORTRAIT = ['slc', 'bonafide', 'character', 'experience']
+const LOGO_FALLBACK = (col) => `<svg viewBox="0 0 24 24" width="62%" height="62%" fill="none" stroke="${col}" stroke-width="1.6"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>`
+const corner4 = (inner) => ['', 'transform="translate(297,0) scale(-1,1)"', 'transform="translate(0,210) scale(1,-1)"', 'transform="translate(297,210) scale(-1,-1)"'].map((t) => `<g ${t}>${inner}</g>`).join('')
+
+function certPage(c) {
+  const e = escH, d = c.design || 'achievement'
+  const logo = (col = '#f5c542') => school.logo ? `<img src="${e(absUrl(school.logo))}" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:contain">` : LOGO_FALLBACK(col)
+  const sig = (label, img, inv) => `<div class="sg1">${img && school.signature ? `<img src="${e(absUrl(school.signature))}" onerror="this.style.display='none'" ${inv ? 'style="filter:brightness(0) invert(1)"' : ''}>` : '<span class="sp"></span>'}<div class="sgl">${e(label)}</div></div>`
+  const sigs = (inv, l1 = 'Class Teacher') => `<div class="sigs">${sig(c.sig1 || l1, false, inv)}${sig(c.sig2 || 'Principal', true, inv)}</div>`
+  const p = (t) => e(t || '').replace(/\n/g, '<br>')
+  const ref = `<div class="ref">Certificate No: ${e(c.serial || '')} &nbsp;•&nbsp; Date: ${e(c.date || '')}</div>`
+  const sch = `<div class="sch">${e((school.name || '').toUpperCase())}</div>`
+  const core = `<div class="nm">${e(c.name || '')}</div><div class="hd">${e(c.heading || '')}</div><p>${p(c.body)}</p>`
+  const wrap = (inner, svg = '') => `<div class="cert d-${d}">${svg ? `<svg class="bg" viewBox="0 0 297 210" preserveAspectRatio="none">${svg}</svg>` : ''}${inner}</div>`
+
+  if (d === 'achievement') {
+    const scal = Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * Math.PI * 2; return `<circle cx="${(238 + Math.cos(a) * 29).toFixed(2)}" cy="${(52 + Math.sin(a) * 29).toFixed(2)}" r="4.6" fill="#f7cf4a"/>` }).join('')
+    return wrap(`<div class="rl">${logo()}</div>${sch}<h1>CERTIFICATE</h1><h2>${e(c.sub)}</h2><div class="rib">${e(c.ribbon)}</div>${core}<div class="nl"></div>${sigs()}${ref}`,
+      `<defs><radialGradient id="m1" cx="30%" cy="35%"><stop offset="0" stop-color="#eceff0"/><stop offset="1" stop-color="#fff"/></radialGradient></defs><rect width="297" height="210" fill="#fff"/><rect width="297" height="210" fill="url(#m1)" opacity=".7"/><path d="M40,40 C90,10 120,70 170,40 M0,120 C60,90 90,150 150,110 M120,210 C170,160 220,200 280,150" stroke="#c9cfd2" stroke-width=".35" fill="none" opacity=".5"/><rect x="10" y="10" width="277" height="190" fill="none" stroke="#e3b93c" stroke-width=".7"/><path d="M168,0 L297,0 L297,210 L275,210 C282,150 262,70 168,0 Z" fill="#e1bf45"/><path d="M176,0 L297,0 L297,210 L283,210 C290,140 266,66 176,0 Z" fill="#d4ad2f" opacity=".55"/><path d="M190,0 L297,0 L297,210 L290,210 C295,130 275,60 190,0 Z" fill="#143a2e"/><path d="M232,0 L297,0 L297,120 C285,70 262,30 232,0 Z" fill="#1f453a"/><path d="M0,172 C22,178 40,196 62,210 L0,210 Z" fill="#e1bf45"/><path d="M0,180 C18,186 34,200 50,210 L0,210 Z" fill="#143a2e"/><path d="M0,192 C10,196 20,203 28,210 L0,210 Z" fill="#1f453a"/><path d="M224,76 L242,76 L247,108 L234,98 L219,106 Z" fill="#143a2e"/><path d="M236,76 L254,72 L262,102 L249,94 L240,106 Z" fill="#1f453a"/>${scal}<circle cx="238" cy="52" r="29" fill="#f7cf4a"/><circle cx="238" cy="52" r="23.5" fill="#143a2e"/><circle cx="238" cy="52" r="21" fill="none" stroke="#f7cf4a" stroke-width=".5"/>`)
+  }
+  if (d === 'position') {
+    return wrap(`${sch}<div class="mb">${e(c.badge || '1st')}</div><h1>CERTIFICATE</h1><h2>${e(c.sub)}</h2><div class="rib">${e(c.ribbon)}</div>${core}<div class="nl"></div>${sigs()}${ref}`,
+      `<rect width="297" height="210" fill="#fffdf6"/><rect x="7" y="7" width="283" height="196" fill="none" stroke="#14213d" stroke-width="1.8"/><rect x="11" y="11" width="275" height="188" fill="none" stroke="#c9a227" stroke-width=".6"/>${corner4('<path d="M11,34 Q11,11 34,11" fill="none" stroke="#c9a227" stroke-width="1.4"/><path d="M16,30 Q16,16 30,16" fill="none" stroke="#14213d" stroke-width=".6"/><circle cx="14" cy="14" r="2.2" fill="#c9a227"/><path d="M7,7 L16,7 L7,16 Z" fill="#14213d"/>')}<polygon points="138,48 151,48 147,68 138,62" fill="#14213d"/><polygon points="146,48 159,48 159,62 150,68" fill="#c9a227"/><circle cx="148.5" cy="36" r="18" fill="#d4af37"/><circle cx="148.5" cy="36" r="15" fill="#14213d"/><circle cx="148.5" cy="36" r="13.4" fill="none" stroke="#d4af37" stroke-width=".5"/>`)
+  }
+  if (d === 'participation') {
+    const dots = [[40, 30, '#ff7a45'], [58, 20, '#12b5a6'], [90, 14, '#e0457b'], [220, 22, '#7c4dff'], [250, 36, '#ff7a45'], [270, 18, '#12b5a6'], [30, 170, '#e0457b'], [262, 160, '#e0457b']].map(([x, y, c2]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="${c2}"/>`).join('')
+    return wrap(`<div class="rl">${logo('#fff')}</div>${sch}<h1>CERTIFICATE</h1><h2>${e(c.sub)}</h2><div class="rib">${e(c.ribbon)}</div>${core}<div class="nl"></div>${sigs()}${ref}`,
+      `<rect width="297" height="210" fill="#fffef9"/><polygon points="0,0 96,0 0,70" fill="#12b5a6"/><polygon points="0,0 62,0 0,46" fill="#ff7a45"/><polygon points="0,0 30,0 0,22" fill="#e0457b"/><polygon points="297,210 201,210 297,140" fill="#12b5a6"/><polygon points="297,210 235,210 297,164" fill="#ff7a45"/><polygon points="297,210 267,210 297,188" fill="#e0457b"/><polygon points="297,0 262,0 297,35" fill="#7c4dff"/><polygon points="0,210 35,210 0,175" fill="#7c4dff"/><rect x="9" y="9" width="279" height="192" rx="4" fill="none" stroke="#12b5a6" stroke-width=".6" stroke-dasharray="2 1.6"/>${dots}<circle cx="148.5" cy="24" r="12" fill="#12b5a6"/><circle cx="148.5" cy="24" r="10" fill="none" stroke="#fff" stroke-width=".5" stroke-dasharray="1.2 1"/>`)
+  }
+  if (d === 'sports') {
+    return wrap(`<div class="rl">${logo('#fff')}</div><div class="pn">${e((school.name || '').toUpperCase())}</div><div class="trophy">🏆</div><h1>CERTIFICATE</h1><h2>${e(c.sub)}</h2><div class="rib">${e(c.ribbon)}</div>${core}<div class="nl"></div>${sigs()}${ref}`,
+      `<rect width="297" height="210" fill="#fff"/><polygon points="0,0 96,0 70,210 0,210" fill="#0b1f3a"/><polygon points="96,0 108,0 82,210 70,210" fill="#f97316"/><polygon points="108,0 114,0 88,210 82,210" fill="#e11d48"/><polygon points="114,0 118,0 92,210 88,210" fill="#facc15"/><circle cx="0" cy="210" r="46" fill="#f97316" opacity=".16"/><circle cx="60" cy="-6" r="34" fill="#fff" opacity=".05"/><rect x="123" y="9" width="165" height="192" fill="none" stroke="#0b1f3a" stroke-width=".5"/>`)
+  }
+  if (d === 'attendance') {
+    const cal = [0, 1, 2, 3, 4].flatMap((r) => [0, 1, 2, 3, 4, 5].map((k) => `<rect x="${16 + k * 6.2}" y="${160 + r * 6.2}" width="4.6" height="4.6" rx=".8" fill="#16a34a" opacity="${0.16 + ((r * 6 + k) % 4) * 0.1}"/>`)).join('')
+    const cal2 = [0, 1, 2, 3, 4].flatMap((r) => [0, 1, 2, 3, 4, 5].map((k) => `<rect x="${244 + k * 6.2}" y="${16 + r * 6.2}" width="4.6" height="4.6" rx=".8" fill="#16a34a" opacity="${0.16 + ((r * 6 + k) % 4) * 0.1}"/>`)).join('')
+    return wrap(`<div class="seal"><b>${e(c.badge || '100%')}</b><span>ATTENDANCE</span></div>${sch}<h1>CERTIFICATE</h1><h2>${e(c.sub)}</h2><div class="rib">${e(c.ribbon)}</div>${core}<div class="nl"></div>${sigs()}${ref}`,
+      `<rect width="297" height="210" fill="#f2fbf6"/><rect x="8" y="8" width="281" height="194" rx="6" fill="#fff" stroke="#16a34a" stroke-width="1.2"/><rect x="12" y="12" width="273" height="186" rx="4" fill="none" stroke="#86d6a6" stroke-width=".5" stroke-dasharray="1.5 1.5"/>${cal}${cal2}<circle cx="148.5" cy="33" r="21" fill="#16a34a"/><circle cx="148.5" cy="33" r="18.4" fill="none" stroke="#fff" stroke-width=".6" stroke-dasharray="1.3 1"/>`)
+  }
+  if (d === 'appreciation') {
+    const fl = '<g fill="#7a1f3d" opacity=".9"><circle cx="20" cy="20" r="6"/><circle cx="31" cy="15" r="4.2"/><circle cx="15" cy="32" r="4.2"/><circle cx="29" cy="29" r="3.2"/></g><g fill="#c9a24a"><ellipse cx="44" cy="12" rx="9" ry="3" transform="rotate(14 44 12)"/><ellipse cx="12" cy="46" rx="9" ry="3" transform="rotate(76 12 46)"/><ellipse cx="38" cy="24" rx="7" ry="2.4" transform="rotate(38 38 24)"/><ellipse cx="24" cy="38" rx="7" ry="2.4" transform="rotate(52 24 38)"/></g><circle cx="20" cy="20" r="2.2" fill="#f3d98b"/>'
+    return wrap(`<div class="seal2"><div>${logo('#c9a24a')}</div></div>${sch}<h1>Certificate</h1><h2>${e(c.sub)}</h2><div class="rib">${e(c.ribbon)}</div>${core}<div class="nl"></div>${sigs()}${ref}`,
+      `<rect width="297" height="210" fill="#fdf8ee"/><rect x="8" y="8" width="281" height="194" fill="none" stroke="#7a1f3d" stroke-width="1.2"/><rect x="11" y="11" width="275" height="188" fill="none" stroke="#c9a24a" stroke-width=".5"/>${corner4(fl)}<circle cx="148.5" cy="24" r="12.5" fill="#7a1f3d"/><circle cx="148.5" cy="24" r="11" fill="none" stroke="#f3d98b" stroke-width=".5"/>`)
+  }
+  if (d === 'completion') {
+    const st = Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * Math.PI * 2; return `<circle cx="${(148.5 + Math.cos(a) * 15).toFixed(1)}" cy="${(172 + Math.sin(a) * 15).toFixed(1)}" r="2.4" fill="#c9a227"/>` }).join('')
+    return wrap(`<div class="rl">${logo('#c9a227')}</div>${sch}<h1>CERTIFICATE</h1><h2>${e(c.sub)}</h2><div class="rib">${e(c.ribbon)}</div>${core}<div class="nl"></div><div class="sigs">${sig(c.sig1 || 'Course Instructor', false)}${sig(c.sig2 || 'Principal', true)}</div>${ref}`,
+      `<defs><pattern id="gu" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".7" fill="#1e3a8a" opacity=".5"/></pattern></defs><rect width="297" height="210" fill="#fbf6e6"/><rect x="6" y="6" width="285" height="198" fill="url(#gu)" opacity=".5"/><rect x="11" y="11" width="275" height="188" fill="#fbf6e6"/><rect x="11" y="11" width="275" height="188" fill="none" stroke="#1e3a8a" stroke-width="1.6"/><rect x="14" y="14" width="269" height="182" fill="none" stroke="#c9a227" stroke-width=".8"/><rect x="16.5" y="16.5" width="264" height="177" fill="none" stroke="#1e3a8a" stroke-width=".3"/>${corner4('<path d="M16.5,36 L16.5,16.5 L36,16.5" fill="none" stroke="#c9a227" stroke-width="1.4"/><circle cx="16.5" cy="16.5" r="2.4" fill="#1e3a8a"/>')}${st}<circle cx="148.5" cy="172" r="13" fill="#1e3a8a"/><circle cx="148.5" cy="172" r="10.6" fill="none" stroke="#f3d98b" stroke-width=".5"/><text x="148.5" y="175.6" text-anchor="middle" font-size="9" fill="#f3d98b" font-family="serif">★</text>`)
+  }
+  if (d === 'training') {
+    return wrap(`<div class="rl">${logo('#fff')}</div>${sch}<h1>CERTIFICATE</h1><h2>${e(c.sub)}</h2><div class="rib">${e(c.ribbon)}</div>${core}<div class="nl"></div>${sigs(false, 'Trainer / Coordinator')}${ref}`,
+      `<rect width="297" height="210" fill="#fff"/><polygon points="0,0 110,0 0,98" fill="#0e7490"/><polygon points="0,0 72,0 0,64" fill="#155e75"/><polygon points="0,0 40,0 0,36" fill="#22d3ee"/><polygon points="297,210 222,210 297,142" fill="#0e7490"/><polygon points="297,210 252,210 297,170" fill="#155e75"/><polygon points="297,210 276,210 297,191" fill="#22d3ee"/><circle cx="148.5" cy="22" r="13" fill="#0e7490"/><circle cx="148.5" cy="22" r="11" fill="none" stroke="#a5f3fc" stroke-width=".5"/>`)
+  }
+  if (d === 'service') {
+    return wrap(`<div class="rl">${logo('#e9c46a')}</div>${sch}<h1>CERTIFICATE</h1><h2>${e(c.sub)}</h2><div class="rib">${e(c.ribbon)}</div>${core}<div class="nl"></div>${sigs(true, 'Head of Department')}${ref}`,
+      `<defs><radialGradient id="dk" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#1b4637"/><stop offset="1" stop-color="#0b2118"/></radialGradient></defs><rect width="297" height="210" fill="url(#dk)"/><rect x="8" y="8" width="281" height="194" fill="none" stroke="#e9c46a" stroke-width="1.4"/><rect x="11.5" y="11.5" width="274" height="187" fill="none" stroke="#e9c46a" stroke-width=".4"/>${corner4('<path d="M8,40 L8,8 L40,8" fill="none" stroke="#e9c46a" stroke-width="3"/><polygon points="8,8 20,8 8,20" fill="#e9c46a"/>')}<circle cx="148.5" cy="25" r="14.5" fill="none" stroke="#e9c46a" stroke-width=".8"/><circle cx="148.5" cy="25" r="13" fill="#143a2e"/>`)
+  }
+  // ---- formal (portrait) designs ----
+  const stamp = '<div class="stamp"><span>SCHOOL<br>STAMP</span></div>'
+  const pg = (inner) => `<div class="cert p d-${d}">${inner}</div>`
+  const letterhead = `<div class="lh"><div class="lgb">${logo('#0a4636')}</div><div class="lht"><h1>${e((school.name || '').toUpperCase())}</h1><div class="s">${e(school.tagline || '')}${school.city ? ' • ' + e(school.city) : ''}</div>${school.whatsapp ? `<div class="s">Contact: ${e(school.whatsapp)}</div>` : ''}</div></div>`
+  if (d === 'slc') {
+    const rows = (c.details || []).map(([k, v], i) => `<div class="r"><span class="n">${i + 1}.</span><span class="k">${e(k)}</span><span class="v">${e(v || '—')}</span></div>`).join('')
+    return pg(`<div class="fr"><div class="top"><div class="lgb">${logo('#1e3a8a')}</div><div class="tt"><h1>${e((school.name || '').toUpperCase())}</h1><div class="s">${e(school.tagline || '')}${school.city ? ' • ' + e(school.city) : ''}</div></div><div class="no"><div>SLC No.</div><b>${e(c.serial || '')}</b><div>Date</div><b>${e(c.date || '')}</b></div></div>
+      <div class="ti"><span>${e(c.title)}</span></div><div class="rows">${rows}</div>
+      <p class="cr">${p(c.body)}</p>${stamp}
+      <div class="sigs3">${sig(c.sig1 || 'Class Teacher', false)}${sig('Office In-charge', false)}${sig(c.sig2 || 'Principal', true)}</div>
+      <div class="ft">Original copy • Issued from the school register • Any alteration makes this certificate invalid.</div></div>`)
+  }
+  if (d === 'bonafide') {
+    return pg(`<div class="fr">${letterhead}<div class="bar"></div><div class="meta"><div><b>Ref:</b> ${e(c.serial || '')}</div><div><b>Date:</b> ${e(c.date || '')}</div></div>
+      <div class="ti"><span>${e(c.title)}</span></div><div class="to">To Whom It May Concern</div><div class="txt">${p(c.body)}</div>
+      <div class="bt">${stamp}<div class="sgr">${sig(c.sig2 || 'Principal', true)}</div></div><div class="ft">${e(school.name)} • This certificate is issued without any liability on the school.</div></div>`)
+  }
+  if (d === 'character') {
+    const orn = '<path d="M10,34 Q10,10 34,10" fill="none" stroke="#b08d2e" stroke-width="1.6"/><path d="M15,32 Q15,15 32,15" fill="none" stroke="#7f1d1d" stroke-width=".7"/><circle cx="12.5" cy="12.5" r="2.4" fill="#7f1d1d"/><path d="M40,10 L46,10 M10,40 L10,46" stroke="#b08d2e" stroke-width="1.6"/>'
+    const svg = `<svg class="bg" viewBox="0 0 210 297" preserveAspectRatio="none"><rect width="210" height="297" fill="#fffdf8"/><rect x="7" y="7" width="196" height="283" fill="none" stroke="#7f1d1d" stroke-width="1.6"/><rect x="10" y="10" width="190" height="277" fill="none" stroke="#b08d2e" stroke-width=".5"/>${['', 'transform="translate(210,0) scale(-1,1)"', 'transform="translate(0,297) scale(1,-1)"', 'transform="translate(210,297) scale(-1,-1)"'].map((t) => `<g ${t}>${orn}</g>`).join('')}</svg>`
+    return pg(`${svg}<div class="fr"><div class="lgc">${logo('#7f1d1d')}</div>${sch}<div class="s0">${e(school.tagline || '')}${school.city ? ' • ' + e(school.city) : ''}</div><h1>CHARACTER CERTIFICATE</h1><div class="orn">✦ &nbsp; ✦ &nbsp; ✦</div>
+      <div class="meta"><div><b>No:</b> ${e(c.serial || '')}</div><div><b>Date:</b> ${e(c.date || '')}</div></div><div class="txt">${p(c.body)}</div>
+      <div class="bt"><div class="wax"><div>${logo('#fff')}</div></div>${sigs(false, 'Class Teacher')}</div></div>`)
+  }
+  // experience
+  return pg(`<div class="side"><div class="lgs">${logo('#0f766e')}</div><div class="vt">${e((school.name || '').toUpperCase())}</div></div>
+    <div class="main"><div class="hdr"><div><div class="sc">${e(school.name)}</div><div class="s">${e(school.tagline || '')}${school.city ? ' • ' + e(school.city) : ''}</div></div><div class="rd"><div><b>Ref:</b> ${e(c.serial || '')}</div><div><b>Date:</b> ${e(c.date || '')}</div></div></div>
+    <h1>Experience Certificate</h1><div class="ul"></div><div class="to">To Whom It May Concern,</div><div class="txt">${p(c.body)}</div>
+    <div class="bt">${sig(c.sig2 || 'Principal', true)}${stamp}</div><div class="fb">${e(school.name)}${school.whatsapp ? ' • ' + e(school.whatsapp) : ''}${school.city ? ' • ' + e(school.city) : ''}</div></div>`)
+}
+
+const CERT_CSS = `*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box} html,body{margin:0;padding:0;background:#fff} body{font-family:Poppins,"Segoe UI",Arial,sans-serif;color:#0f172a}
+.cert{position:relative;overflow:hidden;page-break-after:always;background:#fff;width:297mm;height:210mm} .cert:last-child{page-break-after:auto} .cert.p{width:210mm;height:297mm}
+.cert .bg{position:absolute;inset:0;width:100%;height:100%} .cert > *:not(.bg){position:absolute} .cert p{margin:0}
+.sg1{text-align:center;min-width:46mm;min-height:24mm;display:flex;flex-direction:column;justify-content:flex-end} .sg1 img{display:block;margin:0 auto 1mm;max-height:15mm;max-width:46mm} .sg1 .sp{display:block;height:15mm} .sgl{border-top:.4mm solid #6b7f78;padding-top:1.2mm;font-size:9.5pt}
+.sigs{display:flex;align-items:flex-end} .ref{font-size:7.5pt;color:#64748b;letter-spacing:.3px}
+.stamp{width:30mm;height:30mm;border:.5mm dashed #94a3b8;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:7pt;color:#94a3b8;letter-spacing:1px}
+/* ---- achievement (green/gold rosette) ---- */
+.d-achievement .rl{left:223mm;top:37mm;width:30mm;height:30mm;padding:1mm;display:flex;align-items:center;justify-content:center}
+.d-achievement .sch{left:30mm;top:17mm;font-size:10.5pt;font-weight:600;letter-spacing:2.4px;color:#143a2e}
+.d-achievement h1{left:28mm;top:27mm;margin:0;font-size:46pt;line-height:1;font-weight:900;color:#143a2e} .d-achievement h2{left:28.5mm;top:49mm;margin:0;font-size:25pt;line-height:1;font-weight:800;color:#e9b824}
+.d-achievement .rib{left:28mm;top:69mm;background:#143a2e;color:#fff;padding:1.6mm 9mm;font-size:11pt;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%)}
+.d-achievement .nm{left:28mm;top:80mm;width:170mm;font-family:"Great Vibes","Brush Script MT",cursive;font-size:50pt;line-height:1.15;color:#e9b824;white-space:nowrap} .d-achievement .nl{left:28mm;top:106mm;width:138mm;border-top:.45mm solid #143a2e}
+.d-achievement .hd{left:28mm;top:111mm;width:150mm;font-weight:700;font-size:13pt;line-height:1.35} .d-achievement p{left:28mm;top:130mm;width:160mm;font-size:11pt;line-height:1.75;color:#334155}
+.d-achievement .sigs{left:28mm;bottom:25mm;gap:16mm} .d-achievement .ref{left:28mm;bottom:15mm}
+/* ---- position (navy/gold trophy, centred) ---- */
+.d-position .sch{left:0;right:0;top:12mm;text-align:center;font-size:9pt;letter-spacing:3px;color:#14213d;font-weight:600}
+.d-position .mb{left:130.5mm;top:27mm;width:36mm;text-align:center;font-family:"Playfair Display",Georgia,serif;font-weight:800;font-size:19pt;color:#f3d98b}
+.d-position h1{left:0;right:0;top:70mm;margin:0;text-align:center;font-family:"Playfair Display",Georgia,serif;font-size:34pt;color:#14213d;letter-spacing:3px} .d-position h2{left:0;right:0;top:86mm;margin:0;text-align:center;font-size:13pt;letter-spacing:7px;color:#b8901f;font-weight:700}
+.d-position .rib{left:0;right:0;top:97mm;text-align:center;font-style:italic;font-size:10.5pt;color:#475569}
+.d-position .nm{left:0;right:0;top:103mm;text-align:center;font-family:"Great Vibes","Brush Script MT",cursive;font-size:42pt;color:#b8901f;line-height:1.2} .d-position .nl{left:78mm;right:78mm;top:124mm;border-top:.4mm solid #14213d}
+.d-position .hd{left:30mm;right:30mm;top:128mm;text-align:center;font-weight:700;font-size:12pt;color:#14213d} .d-position p{left:38mm;right:38mm;top:137mm;text-align:center;font-size:10pt;line-height:1.6;color:#334155}
+.d-position .sigs{left:42mm;right:42mm;bottom:19mm;justify-content:space-between} .d-position .ref{left:0;right:0;bottom:11mm;text-align:center}
+/* ---- participation (colourful corners) ---- */
+.d-participation .rl{left:136.5mm;top:12mm;width:24mm;height:24mm;display:flex;align-items:center;justify-content:center;padding:3mm}
+.d-participation .sch{left:0;right:0;top:40mm;text-align:center;font-size:9pt;letter-spacing:3px;color:#0f766e;font-weight:700}
+.d-participation h1{left:0;right:0;top:47mm;margin:0;text-align:center;font-size:36pt;font-weight:900;color:#0f766e;letter-spacing:2px} .d-participation h2{left:0;right:0;top:67mm;margin:0;text-align:center;font-size:15pt;font-weight:800;color:#ff7a45;letter-spacing:5px}
+.d-participation .rib{left:0;right:0;top:79mm;text-align:center;font-size:10.5pt;color:#64748b}
+.d-participation .nm{left:0;right:0;top:85mm;text-align:center;font-family:"Great Vibes","Brush Script MT",cursive;font-size:44pt;color:#e0457b;line-height:1.2} .d-participation .nl{left:80mm;right:80mm;top:107mm;border-top:.4mm dashed #12b5a6}
+.d-participation .hd{left:40mm;right:40mm;top:111mm;text-align:center;font-weight:700;font-size:12pt;color:#0f172a} .d-participation p{left:48mm;right:48mm;top:122mm;text-align:center;font-size:11pt;line-height:1.75;color:#475569}
+.d-participation .sigs{left:60mm;right:60mm;bottom:19mm;justify-content:space-between} .d-participation .ref{left:0;right:0;bottom:11mm;text-align:center}
+/* ---- sports (dark panel + stripes) ---- */
+.d-sports .rl{left:25mm;top:16mm;width:30mm;height:30mm;border:.7mm solid #f97316;border-radius:50%;padding:3mm;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.08)}
+.d-sports .pn{left:8mm;width:66mm;top:50mm;text-align:center;color:#fff;font-weight:800;font-size:11pt;letter-spacing:1.5px;line-height:1.3} .d-sports .trophy{left:24mm;top:100mm;width:36mm;text-align:center;font-size:58pt;line-height:1}
+.d-sports h1{left:128mm;top:22mm;margin:0;font-size:38pt;font-weight:900;color:#0b1f3a;line-height:1} .d-sports h2{left:129mm;top:42mm;margin:0;font-size:17pt;font-weight:800;color:#f97316;letter-spacing:1px}
+.d-sports .rib{left:129mm;top:60mm;background:#0b1f3a;color:#fff;padding:1.5mm 7mm;font-size:10.5pt;font-weight:600;clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%)}
+.d-sports .nm{left:129mm;top:72mm;width:152mm;font-size:27pt;font-weight:900;color:#e11d48;text-transform:uppercase;line-height:1.2} .d-sports .nl{left:129mm;top:96mm;width:60mm;border-top:1.2mm solid #f97316}
+.d-sports .hd{left:129mm;top:102mm;width:152mm;font-weight:800;font-size:12.5pt;color:#0b1f3a} .d-sports p{left:129mm;top:116mm;width:152mm;font-size:11pt;line-height:1.75;color:#334155}
+.d-sports .sigs{left:129mm;bottom:20mm;gap:16mm} .d-sports .ref{left:129mm;bottom:12mm}
+/* ---- attendance (mint calendar) ---- */
+.d-attendance .seal{left:127.5mm;top:15mm;width:42mm;height:36mm;color:#fff;text-align:center;padding-top:7.5mm} .d-attendance .seal b{display:block;font-size:19pt;line-height:1} .d-attendance .seal span{font-size:5.6pt;letter-spacing:1.6px}
+.d-attendance .sch{left:0;right:0;top:55mm;text-align:center;font-size:8.5pt;letter-spacing:3px;color:#15803d;font-weight:600}
+.d-attendance h1{left:0;right:0;top:61mm;margin:0;text-align:center;font-size:27pt;font-weight:900;color:#15803d;letter-spacing:1.5px} .d-attendance h2{left:0;right:0;top:76mm;margin:0;text-align:center;font-size:10pt;font-weight:600;color:#64748b;letter-spacing:4px}
+.d-attendance .rib{left:0;right:0;top:86mm;text-align:center;font-size:10pt;color:#64748b}
+.d-attendance .nm{left:0;right:0;top:91mm;text-align:center;font-family:"Great Vibes","Brush Script MT",cursive;font-size:40pt;color:#0f766e;line-height:1.2} .d-attendance .nl{left:85mm;right:85mm;top:111mm;border-top:.4mm solid #16a34a}
+.d-attendance .hd{left:40mm;right:40mm;top:115mm;text-align:center;font-weight:700;font-size:12pt} .d-attendance p{left:50mm;right:50mm;top:125mm;text-align:center;font-size:11pt;line-height:1.75;color:#475569}
+.d-attendance .sigs{left:60mm;right:60mm;bottom:19mm;justify-content:space-between} .d-attendance .ref{left:0;right:0;bottom:14mm;text-align:center}
+/* ---- appreciation (burgundy florals, cream) ---- */
+.d-appreciation .seal2{left:136mm;top:16mm;width:25mm;height:25mm} .d-appreciation .seal2 div{width:100%;height:100%;padding:3.5mm;display:flex;align-items:center;justify-content:center}
+.d-appreciation .sch{left:0;right:0;top:43mm;text-align:center;font-size:8.5pt;letter-spacing:3px;color:#7a1f3d;font-weight:600}
+.d-appreciation h1{left:0;right:0;top:48mm;margin:0;text-align:center;font-family:"Great Vibes","Brush Script MT",cursive;font-size:50pt;font-weight:400;color:#7a1f3d;line-height:1.15} .d-appreciation h2{left:0;right:0;top:71mm;margin:0;text-align:center;font-size:12pt;letter-spacing:6px;color:#b08d2e;font-weight:700}
+.d-appreciation .rib{left:0;right:0;top:83mm;text-align:center;font-style:italic;font-family:"Playfair Display",Georgia,serif;font-size:11pt;color:#64748b}
+.d-appreciation .nm{left:0;right:0;top:90mm;text-align:center;font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:600;font-size:30pt;color:#7a1f3d} .d-appreciation .nl{left:80mm;right:80mm;top:110mm;border-top:.35mm solid #c9a24a}
+.d-appreciation .hd{left:40mm;right:40mm;top:114mm;text-align:center;font-weight:700;font-size:12pt;color:#3b0d1c} .d-appreciation p{left:48mm;right:48mm;top:124mm;text-align:center;font-size:11pt;line-height:1.75;color:#475569}
+.d-appreciation .sigs{left:60mm;right:60mm;bottom:19mm;justify-content:space-between} .d-appreciation .ref{left:0;right:0;bottom:11mm;text-align:center}
+/* ---- completion (classic academic) ---- */
+.d-completion .rl{left:136.5mm;top:20mm;width:24mm;height:24mm;display:flex;align-items:center;justify-content:center}
+.d-completion .sch{left:0;right:0;top:46mm;text-align:center;font-size:9pt;letter-spacing:3.5px;color:#1e3a8a;font-weight:600;font-family:Georgia,serif}
+.d-completion h1{left:0;right:0;top:53mm;margin:0;text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:32pt;color:#1e3a8a;letter-spacing:5px;font-weight:700} .d-completion h2{left:0;right:0;top:70mm;margin:0;text-align:center;font-family:Georgia,serif;font-size:13pt;letter-spacing:7px;color:#b8901f}
+.d-completion .rib{left:0;right:0;top:82mm;text-align:center;font-family:Georgia,serif;font-style:italic;font-size:11pt;color:#475569}
+.d-completion .nm{left:0;right:0;top:87mm;text-align:center;font-family:"Great Vibes","Brush Script MT",cursive;font-size:44pt;color:#1e3a8a;line-height:1.2} .d-completion .nl{left:75mm;right:75mm;top:109mm;border-top:.4mm solid #b8901f}
+.d-completion .hd{left:40mm;right:40mm;top:113mm;text-align:center;font-family:Georgia,serif;font-weight:700;font-size:12pt;color:#0f172a} .d-completion p{left:46mm;right:46mm;top:122mm;text-align:center;font-family:Georgia,serif;font-style:italic;font-size:11.5pt;line-height:1.75;color:#334155}
+.d-completion .sigs{left:34mm;right:34mm;bottom:24mm;justify-content:space-between} .d-completion .sigs .sg1:nth-child(2){margin-right:0} .d-completion .ref{left:0;right:0;bottom:14mm;text-align:center}
+/* ---- training (teal corporate) ---- */
+.d-training .rl{left:136.5mm;top:10mm;width:24mm;height:24mm;display:flex;align-items:center;justify-content:center;padding:3.5mm}
+.d-training .sch{left:0;right:0;top:38mm;text-align:center;font-size:9pt;letter-spacing:3px;color:#155e75;font-weight:700}
+.d-training h1{left:0;right:0;top:45mm;margin:0;text-align:center;font-size:36pt;font-weight:900;color:#0f172a;letter-spacing:1px} .d-training h2{left:0;right:0;top:64mm;margin:0;text-align:center;font-size:16pt;font-weight:800;color:#0e7490;letter-spacing:6px}
+.d-training .rib{left:0;right:0;top:77mm;text-align:center;font-size:10.5pt;color:#64748b}
+.d-training .nm{left:0;right:0;top:83mm;text-align:center;font-size:27pt;font-weight:700;color:#155e75} .d-training .nl{left:70mm;right:70mm;top:99mm;border-top:.6mm solid #22d3ee}
+.d-training .hd{left:40mm;right:40mm;top:104mm;text-align:center;font-weight:700;font-size:12pt} .d-training p{left:50mm;right:50mm;top:114mm;text-align:center;font-size:11pt;line-height:1.75;color:#475569}
+.d-training .sigs{left:52mm;right:78mm;bottom:20mm;justify-content:space-between} .d-training .ref{left:0;right:0;bottom:11mm;text-align:center}
+/* ---- service (dark premium + gold) ---- */
+.d-service .rl{left:134mm;top:13mm;width:29mm;height:24mm;display:flex;align-items:center;justify-content:center;padding:3mm}
+.d-service .sch{left:0;right:0;top:42mm;text-align:center;font-size:9pt;letter-spacing:3.5px;color:#e9c46a;font-weight:600}
+.d-service h1{left:0;right:0;top:49mm;margin:0;text-align:center;font-family:"Playfair Display",Georgia,serif;font-size:34pt;color:#e9c46a;letter-spacing:6px;font-weight:800} .d-service h2{left:0;right:0;top:66mm;margin:0;text-align:center;font-size:12pt;letter-spacing:7px;color:#fff;font-weight:600}
+.d-service .rib{left:0;right:0;top:78mm;text-align:center;font-style:italic;font-size:10.5pt;color:#b7cdc2}
+.d-service .nm{left:0;right:0;top:84mm;text-align:center;font-family:"Great Vibes","Brush Script MT",cursive;font-size:44pt;color:#e9c46a;line-height:1.2} .d-service .nl{left:80mm;right:80mm;top:106mm;border-top:.35mm solid #e9c46a}
+.d-service .hd{left:40mm;right:40mm;top:110mm;text-align:center;font-weight:700;font-size:12pt;color:#fff} .d-service p{left:48mm;right:48mm;top:120mm;text-align:center;font-size:11pt;line-height:1.75;color:#d5e5dc}
+.d-service .sigs{left:60mm;right:60mm;bottom:19mm;justify-content:space-between} .d-service .sgl{border-top-color:#e9c46a;color:#e9c46a} .d-service .ref{left:0;right:0;bottom:11mm;text-align:center;color:#9fb8ab}
+/* ---- SLC (official form) ---- */
+.d-slc{font-family:"Segoe UI",Arial,sans-serif} .d-slc .fr{inset:0;border:.5mm solid #1e3a8a;outline:.5mm solid #1e3a8a;outline-offset:-2.2mm;margin:6mm;padding:10mm 12mm 8mm;display:flex;flex-direction:column}
+.d-slc .top{display:flex;align-items:center;gap:5mm;padding-bottom:3mm;border-bottom:.9mm double #1e3a8a} .d-slc .lgb{width:22mm;height:22mm;flex:none;display:flex;align-items:center;justify-content:center} .d-slc .tt{flex:1;text-align:center} .d-slc h1{margin:0;font-size:19pt;color:#1e3a8a} .d-slc .s{font-size:9pt;color:#475569}
+.d-slc .no{font-size:7.5pt;color:#475569;text-align:right;line-height:1.35;min-width:30mm;border:.3mm solid #94a3b8;padding:1.5mm 2.5mm;border-radius:1mm} .d-slc .no b{display:block;font-size:9.5pt;color:#0f172a}
+.d-slc .ti{text-align:center;margin:6mm 0 4mm} .d-slc .ti span{font-size:14.5pt;font-weight:800;color:#1e3a8a;letter-spacing:1.5px;border-top:.5mm solid #1e3a8a;border-bottom:.5mm solid #1e3a8a;padding:1.5mm 8mm}
+.d-slc .r{display:flex;align-items:flex-end;gap:2mm;padding:2.1mm 0;font-size:11pt} .d-slc .n{width:7mm;color:#64748b} .d-slc .k{width:56mm;color:#334155;flex:none} .d-slc .v{flex:1;font-weight:700;border-bottom:.3mm dotted #64748b;min-height:6mm;color:#0f172a}
+.d-slc .cr{margin-top:5mm;font-size:10.5pt;line-height:1.7;text-align:justify;color:#334155} .d-slc .stamp{position:relative;margin:4mm 0 0 auto}
+.d-slc .sigs3{margin-top:auto;padding-top:8mm;display:flex;justify-content:space-between;align-items:flex-end} .d-slc .ft{margin-top:4mm;text-align:center;font-size:7.5pt;color:#94a3b8;border-top:.3mm dashed #cbd5e1;padding-top:1.5mm}
+/* ---- Bonafide (letter, blue) ---- */
+.d-bonafide .fr{inset:0;margin:8mm;border:.35mm solid #1e3a8a;padding:12mm 15mm 8mm;display:flex;flex-direction:column}
+.d-bonafide .lh{display:flex;align-items:center;gap:6mm} .d-bonafide .lgb{width:24mm;height:24mm;flex:none;display:flex;align-items:center;justify-content:center} .d-bonafide h1{margin:0;font-size:20pt;color:#1e3a8a;line-height:1.1} .d-bonafide .s{font-size:9pt;color:#64748b;margin-top:.8mm}
+.d-bonafide .bar{height:2mm;background:linear-gradient(90deg,#1e3a8a 70%,#60a5fa);margin:5mm 0 4mm;border-radius:2mm} .d-bonafide .meta{display:flex;justify-content:space-between;font-size:10.5pt;color:#334155}
+.d-bonafide .ti{text-align:center;margin:12mm 0 8mm} .d-bonafide .ti span{font-size:17pt;font-weight:800;color:#1e3a8a;letter-spacing:2px;border-bottom:.6mm solid #60a5fa;padding-bottom:1.5mm} .d-bonafide .to{font-weight:700;margin-bottom:5mm;font-size:12pt}
+.d-bonafide .txt{font-size:12.5pt;line-height:2.05;text-align:justify;color:#1e293b} .d-bonafide .bt{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;padding-top:12mm} .d-bonafide .stamp{position:relative} .d-bonafide .ft{margin-top:6mm;text-align:center;font-size:7.5pt;color:#94a3b8;border-top:.3mm solid #dbeafe;padding-top:2mm}
+/* ---- Character (ornate maroon) ---- */
+.d-character{font-family:Georgia,"Times New Roman",serif} .d-character .fr{inset:0;margin:0;padding:20mm 24mm 16mm;display:flex;flex-direction:column;align-items:center}
+.d-character .lgc{width:24mm;height:24mm;display:flex;align-items:center;justify-content:center} .d-character .sch{position:static;margin-top:2mm;font-size:16pt;letter-spacing:2px;color:#7f1d1d;font-weight:700;text-align:center} .d-character .s0{font-size:9pt;color:#64748b;margin-top:1mm}
+.d-character h1{margin:11mm 0 0;font-size:24pt;color:#7f1d1d;letter-spacing:3px;text-align:center} .d-character .orn{color:#b08d2e;margin:3mm 0 5mm;letter-spacing:3px;font-size:11pt} .d-character .meta{display:flex;justify-content:space-between;width:100%;font-size:10pt;color:#475569}
+.d-character .txt{margin-top:12mm;font-size:14pt;line-height:2.05;text-align:center;font-style:italic;color:#1e293b} .d-character .bt{margin-top:auto;width:100%;display:flex;justify-content:space-between;align-items:flex-end}
+.d-character .wax{width:27mm;height:27mm;border-radius:50%;background:radial-gradient(circle at 35% 30%,#b91c1c,#7f1d1d);box-shadow:inset 0 0 0 1.5mm rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;margin-bottom:4mm} .d-character .wax div{width:15mm;height:15mm;display:flex;align-items:center;justify-content:center;filter:brightness(0) invert(1);opacity:.9}
+.d-character .sigs{gap:10mm} .d-character .sgl{font-family:Georgia,serif;border-top-color:#7f1d1d}
+/* ---- Experience (corporate teal sidebar) ---- */
+.d-experience .side{left:0;top:0;bottom:0;width:30mm;background:linear-gradient(180deg,#0f766e,#134e4a);display:flex;flex-direction:column;align-items:center;padding-top:12mm}
+.d-experience .lgs{width:20mm;height:20mm;background:#fff;border-radius:50%;padding:2.5mm;display:flex;align-items:center;justify-content:center} .d-experience .vt{writing-mode:vertical-rl;transform:rotate(180deg);margin-top:16mm;color:#ccfbf1;font-size:10pt;letter-spacing:4px;font-weight:600;white-space:nowrap}
+.d-experience .main{left:30mm;right:0;top:0;bottom:0;padding:14mm 16mm 0 17mm;display:flex;flex-direction:column} .d-experience .hdr{display:flex;justify-content:space-between;align-items:flex-start} .d-experience .sc{font-size:14pt;font-weight:800;color:#134e4a} .d-experience .s{font-size:8.5pt;color:#64748b} .d-experience .rd{font-size:9.5pt;color:#334155;text-align:right;line-height:1.5}
+.d-experience h1{margin:20mm 0 0;font-size:25pt;font-weight:800;color:#0f766e} .d-experience .ul{width:30mm;height:1.5mm;background:#f59e0b;margin:3mm 0 12mm;border-radius:2mm} .d-experience .to{font-weight:700;font-size:12pt;margin-bottom:5mm}
+.d-experience .txt{font-size:12.5pt;line-height:2.05;text-align:left;color:#1e293b} .d-experience .bt{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:10mm} .d-experience .stamp{position:relative} .d-experience .fb{margin:0 -16mm 0 -17mm;padding:3mm 17mm;background:#f0fdfa;color:#0f766e;font-size:8pt;text-align:center;border-top:.4mm solid #99f6e4}`
+export function certificateDoc(list, { print = false } = {}) {
+  const land = !PORTRAIT.includes(list[0]?.design)
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Certificate</title>${CERT_FONTS}<style>@page{size:${land ? 'A4 landscape' : 'A4'};margin:0}${CERT_CSS}</style></head><body>${list.map(certPage).join('')}${print ? '<script>window.onload=()=>setTimeout(()=>window.print(),900)</script>' : ''}</body></html>`
+}
+export function printCertificates(list) {
+  const w = window.open('', '_blank', 'width=1100,height=800'); if (!w) return false
+  w.document.write(certificateDoc(list, { print: true })); w.document.close(); return true
+}

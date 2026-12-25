@@ -1,12 +1,17 @@
 import Backup from './backup'
+import OnlinePayments from './onlinepayments'
+import { METHODS, accountsOf } from '../lib/payaccounts'
 import IdCards from './idcards'
+import AwardList from './awardlist'
+import Certificates from './certificates'
+import { MasterSheetPage, StandingsPage } from './master'
 import { Appointments } from './frontdesk'
 import { Students } from './principal'
 import StaffPage from './staff'
 import Payroll from './payroll'
 import Expenses from './expenses'
 import Announcements from './announcements'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Route } from 'react-router-dom'
 import { Building2, GraduationCap, ShieldCheck, UserCog, UserPlus, Briefcase } from 'lucide-react'
 import { useData } from '../context/DataContext'
@@ -105,7 +110,33 @@ function SettingsForm({ title, subtitle, fields }) {
       <p className="mt-3 text-xs text-slate-400">Saved in the database — applies to the whole school immediately. (Defaults come from the .env file.)</p></Section></>
 }
 const AcademicConfig = () => <SettingsForm title="Academic Configuration" subtitle="Session, term and grading defaults." fields={[['session', 'Academic session', 'text', 'e.g. 2025–26'], ['term', 'Current term'], ['exam', 'Exam name', 'text', 'e.g. Mid-Term Examination'], ['passMark', 'Pass mark per subject (%)', 'number'], ['minAttendance', 'Minimum attendance %', 'number'], ['currency', 'Currency'], ['lateFee', 'Late fee after due date', 'number', 'Printed on fee vouchers'], ['bank', 'Bank / payment details', 'text', 'Printed on fee vouchers, e.g. HBL Model Town — A/C 0123456789']]} />
-const SystemSettings = () => <><SettingsForm title="System Settings" subtitle="School identity shown across the app and on printouts." fields={[['name', 'School name'], ['tagline', 'Tagline'], ['city', 'City'], ['principalName', 'Principal name', 'text', 'Printed under the signature on report cards'], ['whatsapp', 'School WhatsApp number', 'text', 'With country code, e.g. 923001234567']]} /><p className="mt-4 text-xs text-slate-500">Database: {import.meta.env.VITE_SUPABASE_URL ? new URL(import.meta.env.VITE_SUPABASE_URL).host : 'Not configured'}</p></>
+
+function PayAccounts() {
+  const { db, saveSettings } = useData(); const toast = useToast()
+  const saved = accountsOf(db); const key = JSON.stringify(saved)
+  const [rows, setRows] = useState(() => saved.map((a) => ({ ...a }))); const [dirty, setDirty] = useState(false)
+  useEffect(() => { if (!dirty) setRows(saved.map((a) => ({ ...a }))) }, [key]) // eslint-disable-line
+  const set = (i, k, v) => { setDirty(true); setRows((r) => r.map((x, j) => (j === i ? { ...x, [k]: v } : x))) }
+  const save = () => {
+    const clean = rows.map((a) => ({ id: a.id || 'acc-' + Math.random().toString(36).slice(2, 8), method: a.method, title: (a.title || '').trim(), number: (a.number || '').trim(), bank: (a.bank || '').trim(), note: (a.note || '').trim() })).filter((a) => a.number)
+    saveSettings({ payAccounts: clean }); setRows(clean); setDirty(false); toast('Payment accounts saved')
+  }
+  return <Section className="mt-6" title="Online payment accounts" subtitle="Shown to parents on the My Fees page. They send money here and submit the transaction ID for the accountant to verify.">
+    <div className="space-y-3">{rows.map((a, i) => (
+      <div key={i} className="grid gap-2 rounded-xl border border-slate-200 p-3 md:grid-cols-[130px_1fr_1fr_1fr_auto]">
+        <select className="input" value={a.method} onChange={(e) => set(i, 'method', e.target.value)}>{METHODS.map((m) => <option key={m}>{m}</option>)}</select>
+        <input className="input" placeholder="Account title" value={a.title || ''} onChange={(e) => set(i, 'title', e.target.value)} />
+        <input className="input" placeholder="Mobile / account / IBAN" value={a.number || ''} onChange={(e) => set(i, 'number', e.target.value)} />
+        <input className="input" placeholder={a.method === 'Bank Transfer' ? 'Bank name' : 'Note (optional)'} value={(a.method === 'Bank Transfer' ? a.bank : a.note) || ''} onChange={(e) => set(i, a.method === 'Bank Transfer' ? 'bank' : 'note', e.target.value)} />
+        <button className="btn-soft !text-red-600" onClick={() => { setDirty(true); setRows((r) => r.filter((_, j) => j !== i)) }}>Remove</button>
+      </div>))}
+      {!rows.length && <p className="text-sm text-slate-400">No accounts yet — online payment is hidden from parents until you add one.</p>}
+    </div>
+    <div className="mt-4 flex flex-wrap justify-between gap-2"><button className="btn-soft" onClick={() => { setDirty(true); setRows((r) => [...r, { method: 'JazzCash', title: '', number: '' }]) }}>+ Add account</button><button className="btn-primary" onClick={save}>Save accounts</button></div>
+  </Section>
+}
+
+const SystemSettings = () => <><SettingsForm title="System Settings" subtitle="School identity shown across the app and on printouts." fields={[['name', 'School name'], ['tagline', 'Tagline'], ['city', 'City'], ['principalName', 'Principal name', 'text', 'Printed under the signature on report cards'], ['whatsapp', 'School WhatsApp number', 'text', 'With country code, e.g. 923001234567']]} /><PayAccounts /><p className="mt-4 text-xs text-slate-500">Database: {import.meta.env.VITE_SUPABASE_URL ? new URL(import.meta.env.VITE_SUPABASE_URL).host : 'Not configured'}</p></>
 
 function Audit() {
   const { db } = useData()
@@ -113,5 +144,5 @@ function Audit() {
 }
 
 export default function SuperAdmin() {
-  return (<><Route index element={<Dashboard />} /><Route path="announcements" element={<Announcements />} /><Route path="students" element={<Students />} /><Route path="staff" element={<StaffPage />} /><Route path="payroll" element={<Payroll />} /><Route path="expenses" element={<Expenses />} /><Route path="appointments" element={<Appointments />} /><Route path="idcards" element={<IdCards />} /><Route path="promotion" element={<Promotion />} /><Route path="campuses" element={<Campuses />} /><Route path="admins" element={<Admins />} /><Route path="users" element={<UsersPage />} /><Route path="attendance" element={<Attendance />} /><Route path="admissions" element={<AdmissionRequests />} /><Route path="classes" element={<ClassesPage />} /><Route path="marks" element={<AdminMarks />} /><Route path="results" element={<Results />} /><Route path="roles" element={<Roles />} /><Route path="academic-config" element={<AcademicConfig />} /><Route path="settings" element={<SystemSettings />} /><Route path="audit" element={<Audit />} /><Route path="backup" element={<Backup />} /><Route path="security" element={<ProfilePage />} /></>)
+  return (<><Route index element={<Dashboard />} /><Route path="announcements" element={<Announcements />} /><Route path="students" element={<Students />} /><Route path="staff" element={<StaffPage />} /><Route path="payroll" element={<Payroll />} /><Route path="expenses" element={<Expenses />} /><Route path="appointments" element={<Appointments />} /><Route path="idcards" element={<IdCards />} /><Route path="promotion" element={<Promotion />} /><Route path="campuses" element={<Campuses />} /><Route path="admins" element={<Admins />} /><Route path="users" element={<UsersPage />} /><Route path="attendance" element={<Attendance />} /><Route path="admissions" element={<AdmissionRequests />} /><Route path="classes" element={<ClassesPage />} /><Route path="marks" element={<AdminMarks />} /><Route path="certificates" element={<Certificates />} /><Route path="award-lists" element={<AwardList />} /><Route path="master-sheet" element={<MasterSheetPage />} /><Route path="top-positions" element={<StandingsPage />} /><Route path="results" element={<Results />} /><Route path="roles" element={<Roles />} /><Route path="academic-config" element={<AcademicConfig />} /><Route path="settings" element={<SystemSettings />} /><Route path="audit" element={<Audit />} /><Route path="online-payments" element={<OnlinePayments />} /><Route path="backup" element={<Backup />} /><Route path="security" element={<ProfilePage />} /></>)
 }

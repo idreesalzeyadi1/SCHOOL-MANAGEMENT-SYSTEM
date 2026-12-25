@@ -50,3 +50,8 @@ Option B — UltraMsg gateway (plain text, easier)
 - `WHATSAPP_PROVIDER=ultramsg`, `ULTRAMSG_INSTANCE`, `ULTRAMSG_TOKEN`
 
 Finally set `VITE_WHATSAPP_API=on` (Vercel and `.env`) and redeploy. Never put the token in a `VITE_` variable or in the code.
+
+## Online fee payment (JazzCash / Easypaisa / bank)
+No payment-gateway account or API keys needed. Super Admin → **System Settings → Online payment accounts**: add the school's JazzCash / Easypaisa / bank accounts.
+Students see them on **My Fees → Pay online**, send the money, and submit the Transaction ID. The Accountant / Principal / Super Admin opens **Online Payments**, checks the transaction in the real account and presses **Approve** — the voucher is marked paid and a receipt is created (or **Reject** with a reason the parent sees).
+Run the latest `supabase/schema.sql` once (adds the `payment_claims` table with its security rules).
