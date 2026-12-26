@@ -1,4 +1,7 @@
 import OnlinePayments from './onlinepayments'
+import ScanAttendance from './scanattendance'
+import MyAttendance from './myattendance'
+import StaffAttendance from './staffattendance'
 import AccountDash from './accountdash'
 import { exportReceipts } from '../lib/exports'
 import { downloadWorkbook } from '../lib/excel'
@@ -307,5 +310,5 @@ function Reports() {
 }
 
 export default function Accountant() {
-  return (<><Route path="announcements" element={<Announcements />} /><Route index element={<AccountDash />} /><Route path="student-fees" element={<StudentFees />} /><Route path="fee-collection" element={<FeeCollection />} /><Route path="class-fees" element={<ClassFees />} /><Route path="generate" element={<BulkVouchers />} /><Route path="vouchers" element={<Vouchers />} /><Route path="receipts" element={<Receipts />} /><Route path="dues" element={<Dues />} /><Route path="online-payments" element={<OnlinePayments />} /><Route path="payroll" element={<Payroll />} /><Route path="expenses" element={<Expenses />} /><Route path="reports" element={<Reports />} /><Route path="profile" element={<ProfilePage />} /></>)
+  return (<><Route path="my-attendance" element={<MyAttendance />} /><Route path="announcements" element={<Announcements />} /><Route index element={<AccountDash />} /><Route path="student-fees" element={<StudentFees />} /><Route path="fee-collection" element={<FeeCollection />} /><Route path="class-fees" element={<ClassFees />} /><Route path="generate" element={<BulkVouchers />} /><Route path="vouchers" element={<Vouchers />} /><Route path="receipts" element={<Receipts />} /><Route path="dues" element={<Dues />} /><Route path="online-payments" element={<OnlinePayments />} /><Route path="payroll" element={<Payroll />} /><Route path="expenses" element={<Expenses />} /><Route path="reports" element={<Reports />} /><Route path="profile" element={<ProfilePage />} /></>)
 }

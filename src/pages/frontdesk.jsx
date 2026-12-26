@@ -1,4 +1,7 @@
 import PhotoInput from '../components/PhotoInput'
+import ScanAttendance from './scanattendance'
+import MyAttendance from './myattendance'
+import StaffAttendance from './staffattendance'
 import Announcements from './announcements'
 import { useMemo, useState } from 'react'
 import { Route, useNavigate, useSearchParams, Link } from 'react-router-dom'
@@ -241,5 +244,5 @@ function StudentSearch() {
 }
 
 export default function FrontDesk() {
-  return (<><Route path="announcements" element={<Announcements />} /><Route index element={<Dashboard />} /><Route path="enquiries" element={<Enquiries />} /><Route path="new-admission" element={<NewAdmission />} /><Route path="visitors" element={<Visitors />} /><Route path="appointments" element={<Appointments />} /><Route path="student-search" element={<StudentSearch />} /><Route path="profile" element={<ProfilePage />} /></>)
+  return (<><Route path="my-attendance" element={<MyAttendance />} /><Route path="announcements" element={<Announcements />} /><Route index element={<Dashboard />} /><Route path="enquiries" element={<Enquiries />} /><Route path="new-admission" element={<NewAdmission />} /><Route path="visitors" element={<Visitors />} /><Route path="appointments" element={<Appointments />} /><Route path="student-search" element={<StudentSearch />} /><Route path="profile" element={<ProfilePage />} /></>)
 }

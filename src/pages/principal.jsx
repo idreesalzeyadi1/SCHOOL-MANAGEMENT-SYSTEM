@@ -1,4 +1,7 @@
 import OnlinePayments from './onlinepayments'
+import ScanAttendance from './scanattendance'
+import MyAttendance from './myattendance'
+import StaffAttendance from './staffattendance'
 import { exportStudents } from '../lib/exports'
 import IdCards from './idcards'
 import { Appointments } from './frontdesk'
@@ -27,6 +30,7 @@ import Results from './reportcards'
 import AdminMarks from './marks'
 import AwardList from './awardlist'
 import Certificates from './certificates'
+import Reports from './reports'
 import { MasterSheetPage, StandingsPage } from './master'
 import StudentForm from '../components/StudentForm'
 
@@ -140,5 +144,5 @@ function Timetable() {
 }
 
 export default function Principal() {
-  return (<><Route index element={<Dashboard />} /><Route path="announcements" element={<Announcements />} /><Route path="online-payments" element={<OnlinePayments />} /><Route path="payroll" element={<Payroll />} /><Route path="expenses" element={<Expenses />} /><Route path="appointments" element={<Appointments />} /><Route path="idcards" element={<IdCards />} /><Route path="promotion" element={<Promotion />} /><Route path="classes" element={<ClassesPage />} /><Route path="generate" element={<BulkVouchers />} /><Route path="subjects" element={<Subjects />} /><Route path="timetable" element={<Timetable />} /><Route path="calendar" element={<Calendar />} /><Route path="students" element={<Students />} /><Route path="staff" element={<StaffPage />} /><Route path="users" element={<UsersPage />} /><Route path="parents" element={<Parents />} /><Route path="attendance" element={<Attendance />} /><Route path="homework" element={<Homework />} /><Route path="materials" element={<Materials />} /><Route path="lessons" element={<Lessons />} /><Route path="exams" element={<Exams />} /><Route path="marks" element={<AdminMarks />} /><Route path="certificates" element={<Certificates />} /><Route path="award-lists" element={<AwardList />} /><Route path="master-sheet" element={<MasterSheetPage />} /><Route path="top-positions" element={<StandingsPage />} /><Route path="results" element={<Results />} /><Route path="admissions" element={<Admissions />} /><Route path="fees" element={<Fees />} /><Route path="profile" element={<ProfilePage />} /></>)
+  return (<><Route index element={<Dashboard />} /><Route path="scan-attendance" element={<ScanAttendance admin />} /><Route path="staff-attendance" element={<StaffAttendance />} /><Route path="my-attendance" element={<MyAttendance />} /><Route path="announcements" element={<Announcements />} /><Route path="online-payments" element={<OnlinePayments />} /><Route path="payroll" element={<Payroll />} /><Route path="expenses" element={<Expenses />} /><Route path="appointments" element={<Appointments />} /><Route path="idcards" element={<IdCards />} /><Route path="promotion" element={<Promotion />} /><Route path="classes" element={<ClassesPage />} /><Route path="generate" element={<BulkVouchers />} /><Route path="subjects" element={<Subjects />} /><Route path="timetable" element={<Timetable />} /><Route path="calendar" element={<Calendar />} /><Route path="students" element={<Students />} /><Route path="staff" element={<StaffPage />} /><Route path="users" element={<UsersPage />} /><Route path="parents" element={<Parents />} /><Route path="attendance" element={<Attendance />} /><Route path="homework" element={<Homework />} /><Route path="materials" element={<Materials />} /><Route path="lessons" element={<Lessons />} /><Route path="exams" element={<Exams />} /><Route path="marks" element={<AdminMarks />} /><Route path="reports" element={<Reports />} /><Route path="certificates" element={<Certificates />} /><Route path="award-lists" element={<AwardList />} /><Route path="master-sheet" element={<MasterSheetPage />} /><Route path="top-positions" element={<StandingsPage />} /><Route path="results" element={<Results />} /><Route path="admissions" element={<Admissions />} /><Route path="fees" element={<Fees />} /><Route path="profile" element={<ProfilePage />} /></>)
 }

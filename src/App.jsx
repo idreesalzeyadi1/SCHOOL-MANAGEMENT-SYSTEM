@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import Layout from './components/Layout'
 import Login from './pages/Login'
@@ -9,6 +10,7 @@ import Teacher from './pages/teacher'
 import Student from './pages/student'
 import FrontDesk from './pages/frontdesk'
 import EntryLink from './pages/entrylink'
+import StaffScanLanding from './pages/staffscan'
 
 function Guard({ role, children }) {
   const { user, loading } = useAuth()
@@ -51,12 +53,14 @@ const mount = (role, Mod) => (
 )
 
 export default function App() {
-  const { user, loading } = useAuth()
+  const { user, loading } = useAuth(); const nav = useNavigate()
+  useEffect(() => { if (!user || user.role === 'pending') return; try { const t = localStorage.getItem('pendingScan'); if (t) { localStorage.removeItem('pendingScan'); nav('/staff-scan/' + t, { replace: true }) } } catch { /* ignore */ } }, [user, nav])
   if (loading) return <div className="p-10 text-slate-400">Loading…</div>
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/entry/:token" element={<EntryLink />} />
+      <Route path="/staff-scan/:token" element={<StaffScanLanding />} />
       {mount('super', SuperAdmin)}
       {mount('admin', Principal)}
       {mount('accountant', Accountant)}

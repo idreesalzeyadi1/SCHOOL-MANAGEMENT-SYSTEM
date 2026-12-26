@@ -6,6 +6,7 @@ import { attendanceStats, gradeOf, gradeTone } from '../lib/utils'
 import { printReportCards } from '../lib/print'
 import { school } from '../config'
 import { examLabel } from './marks'
+import ResultsWhatsApp from '../components/ResultsWhatsApp'
 
 const ord = (n) => { const v = n % 100; return n + (['th', 'st', 'nd', 'rd'][(v - 20) % 10] || ['th', 'st', 'nd', 'rd'][v] || 'th') }
 // Results & Report Cards (Principal / Super Admin): pick exam + class, view every student's result, print report cards.
@@ -31,7 +32,7 @@ export default function ReportCards() {
   return (
     <>
       <PageHeader eyebrow="Assessment" title="Results & Report Cards" subtitle="Published results from submitted mark sheets. Print a single report card or a whole class."
-        actions={<button className="btn-primary" disabled={!cards.length} onClick={() => printReportCards(cards, school.passMark)}><Printer size={15} />Print all ({cards.length})</button>} />
+        actions={<><ResultsWhatsApp cards={cards} passMark={school.passMark} /><button className="btn-primary" disabled={!cards.length} onClick={() => printReportCards(cards, school.passMark)}><Printer size={15} />Print all ({cards.length})</button></>} />
       <div className="card mb-5 grid gap-4 p-4 md:grid-cols-3">
         <label className="block"><span className="label mb-1.5 block">Exam</span><select className="input" value={ex} onChange={(e) => setExam(e.target.value)}>{exams.length ? exams.map((e) => <option key={e} value={e}>{examLabel(e)}</option>) : <option value="">No submitted results</option>}</select></label>
         <label className="block"><span className="label mb-1.5 block">Class</span><select className="input" value={cls} onChange={(e) => setCls(e.target.value)}><option value="all">All classes</option>{classes.map((c) => <option key={c} value={c}>Class {c}</option>)}</select></label>

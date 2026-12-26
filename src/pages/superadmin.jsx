@@ -1,9 +1,13 @@
 import Backup from './backup'
+import ScanAttendance from './scanattendance'
+import MyAttendance from './myattendance'
+import StaffAttendance from './staffattendance'
 import OnlinePayments from './onlinepayments'
 import { METHODS, accountsOf } from '../lib/payaccounts'
 import IdCards from './idcards'
 import AwardList from './awardlist'
 import Certificates from './certificates'
+import Reports from './reports'
 import AccessLinks from './accesslinks'
 import { MasterSheetPage, StandingsPage } from './master'
 import { Appointments } from './frontdesk'
@@ -145,5 +149,5 @@ function Audit() {
 }
 
 export default function SuperAdmin() {
-  return (<><Route index element={<Dashboard />} /><Route path="announcements" element={<Announcements />} /><Route path="students" element={<Students />} /><Route path="staff" element={<StaffPage />} /><Route path="payroll" element={<Payroll />} /><Route path="expenses" element={<Expenses />} /><Route path="appointments" element={<Appointments />} /><Route path="idcards" element={<IdCards />} /><Route path="promotion" element={<Promotion />} /><Route path="campuses" element={<Campuses />} /><Route path="admins" element={<Admins />} /><Route path="users" element={<UsersPage />} /><Route path="attendance" element={<Attendance />} /><Route path="admissions" element={<AdmissionRequests />} /><Route path="classes" element={<ClassesPage />} /><Route path="marks" element={<AdminMarks />} /><Route path="access-links" element={<AccessLinks />} /><Route path="certificates" element={<Certificates />} /><Route path="award-lists" element={<AwardList />} /><Route path="master-sheet" element={<MasterSheetPage />} /><Route path="top-positions" element={<StandingsPage />} /><Route path="results" element={<Results />} /><Route path="roles" element={<Roles />} /><Route path="academic-config" element={<AcademicConfig />} /><Route path="settings" element={<SystemSettings />} /><Route path="audit" element={<Audit />} /><Route path="online-payments" element={<OnlinePayments />} /><Route path="backup" element={<Backup />} /><Route path="security" element={<ProfilePage />} /></>)
+  return (<><Route index element={<Dashboard />} /><Route path="scan-attendance" element={<ScanAttendance admin />} /><Route path="staff-attendance" element={<StaffAttendance />} /><Route path="my-attendance" element={<MyAttendance />} /><Route path="announcements" element={<Announcements />} /><Route path="students" element={<Students />} /><Route path="staff" element={<StaffPage />} /><Route path="payroll" element={<Payroll />} /><Route path="expenses" element={<Expenses />} /><Route path="appointments" element={<Appointments />} /><Route path="idcards" element={<IdCards />} /><Route path="promotion" element={<Promotion />} /><Route path="campuses" element={<Campuses />} /><Route path="admins" element={<Admins />} /><Route path="users" element={<UsersPage />} /><Route path="attendance" element={<Attendance />} /><Route path="admissions" element={<AdmissionRequests />} /><Route path="classes" element={<ClassesPage />} /><Route path="marks" element={<AdminMarks />} /><Route path="access-links" element={<AccessLinks />} /><Route path="reports" element={<Reports />} /><Route path="certificates" element={<Certificates />} /><Route path="award-lists" element={<AwardList />} /><Route path="master-sheet" element={<MasterSheetPage />} /><Route path="top-positions" element={<StandingsPage />} /><Route path="results" element={<Results />} /><Route path="roles" element={<Roles />} /><Route path="academic-config" element={<AcademicConfig />} /><Route path="settings" element={<SystemSettings />} /><Route path="audit" element={<Audit />} /><Route path="online-payments" element={<OnlinePayments />} /><Route path="backup" element={<Backup />} /><Route path="security" element={<ProfilePage />} /></>)
 }

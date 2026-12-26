@@ -62,3 +62,12 @@ Give a person (e.g. a visiting examiner or a teacher without an account) tempora
 2. Copy the message (link + username + password) or send it on WhatsApp.
 3. The person opens the link (`/#/entry/<token>`), signs in and sees **only** the sheets you allowed. They can save drafts or submit & lock.
 Security: the table is Super-Admin-only; the public API can call only `link_open` / `link_save`, passwords are salted+hashed, 10 wrong attempts lock the link (Unlock button), links can be disabled, expired or deleted. Re-run `supabase/schema.sql` once to enable this.
+
+
+## QR Attendance
+
+**Students (teacher / admin):** open *Scan Attendance*, pick the class and point the phone camera at the QR on each student's ID card (cards printed earlier work too). Scanned students are marked Present; on Save the rest can be marked Absent. Manual GRN/roll entry is available as a fallback.
+
+**Staff:** go to *Staff Attendance → School QR & settings*, set start/late times (and optionally stand at school and press "Use my current location" so scans only work within the radius), then press *Print poster* and put it at the gate. Staff open *My Attendance → Scan school QR* (or scan with any phone camera) when arriving and again when leaving. Use *Replace QR* if the poster is ever copied.
+
+Setup: re-run `supabase/schema.sql`, run `npm install` (new package `jsqr`). The camera and location need https (your Vercel link works; plain http only works on localhost).

@@ -1,4 +1,7 @@
 import Announcements from './announcements'
+import ScanAttendance from './scanattendance'
+import MyAttendance from './myattendance'
+import StaffAttendance from './staffattendance'
 import AbsenceInsights from '../components/AbsenceInsights'
 import { useMemo, useState } from 'react'
 import { Route, useNavigate } from 'react-router-dom'
@@ -116,5 +119,5 @@ function MyStudents() {
 }
 
 export default function Teacher() {
-  return (<><Route path="announcements" element={<Announcements />} /><Route index element={<Dashboard />} /><Route path="attendance" element={<Gate k="attendance"><Attendance /></Gate>} /><Route path="marks" element={<Gate k="marks"><Marks /></Gate>} /><Route path="homework" element={<Gate k="homework"><Homework /></Gate>} /><Route path="students" element={<Gate k="students"><MyStudents /></Gate>} /><Route path="profile" element={<ProfilePage />} /></>)
+  return (<><Route path="scan-attendance" element={<Gate k="attendance"><ScanAttendance /></Gate>} /><Route path="my-attendance" element={<MyAttendance />} /><Route path="announcements" element={<Announcements />} /><Route index element={<Dashboard />} /><Route path="attendance" element={<Gate k="attendance"><Attendance /></Gate>} /><Route path="marks" element={<Gate k="marks"><Marks /></Gate>} /><Route path="homework" element={<Gate k="homework"><Homework /></Gate>} /><Route path="students" element={<Gate k="students"><MyStudents /></Gate>} /><Route path="profile" element={<ProfilePage />} /></>)
 }

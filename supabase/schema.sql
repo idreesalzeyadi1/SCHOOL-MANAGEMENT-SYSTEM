@@ -383,3 +383,91 @@ grant execute on function public.access_link_set(text,text,text,jsonb,text,text,
 revoke all on function public._link_auth(text,text,text) from public, anon, authenticated;
 grant execute on function public.link_open(text,text,text) to anon, authenticated;
 grant execute on function public.link_save(text,text,text,text,text,numeric,jsonb,boolean) to anon, authenticated;
+
+-- ======================================================================================
+-- STAFF QR ATTENDANCE: one printed school QR; each staff member scans it (logged in) on arrival and again
+-- when leaving. The scan is recorded for the signed-in account only (staff_scan RPC) and can be limited
+-- to the school's location (geofence). Admin/Super manage the QR, times and manual corrections.
+-- ======================================================================================
+create table if not exists public.staff_qr (
+  id int primary key default 1 check (id = 1),
+  token text not null default replace(gen_random_uuid()::text, '-', ''),
+  enabled boolean not null default true,
+  lat double precision,
+  lng double precision,
+  radius_m int not null default 150,                 -- geofence radius; ignored while lat/lng are empty
+  start_time text not null default '08:00',
+  late_after text not null default '08:15',
+  min_gap_min int not null default 10,               -- a 2nd scan within this many minutes is ignored (double scan)
+  tz text not null default 'Asia/Karachi'
+);
+insert into public.staff_qr(id) values (1) on conflict (id) do nothing;
+alter table public.staff_qr enable row level security;
+drop policy if exists staff_qr_admin on public.staff_qr;
+create policy staff_qr_admin on public.staff_qr for all
+  using (public.my_role() in ('super','admin')) with check (public.my_role() in ('super','admin'));
+grant select, insert, update, delete on public.staff_qr to authenticated;
+
+create table if not exists public.staff_attendance (
+  id text primary key,                               -- '<date>|<uid>'
+  uid uuid not null,
+  date text not null,                                -- YYYY-MM-DD in the school time zone
+  name text not null default '',
+  role text not null default '',
+  status text not null default 'P',                  -- P present, L late, A absent, V leave
+  check_in timestamptz,
+  check_out timestamptz,
+  dist_in int,
+  dist_out int,
+  note text not null default '',
+  by text not null default 'scan'                    -- 'scan' or the name of the admin who edited it
+);
+create index if not exists staff_attendance_date on public.staff_attendance(date);
+alter table public.staff_attendance enable row level security;
+drop policy if exists staff_att_admin on public.staff_attendance;
+create policy staff_att_admin on public.staff_attendance for all
+  using (public.my_role() in ('super','admin')) with check (public.my_role() in ('super','admin'));
+drop policy if exists staff_att_self on public.staff_attendance;
+create policy staff_att_self on public.staff_attendance for select using (uid = auth.uid());
+grant select, insert, update, delete on public.staff_attendance to authenticated;
+
+create or replace function public._dist_m(lat1 double precision, lng1 double precision, lat2 double precision, lng2 double precision) returns int
+language sql immutable as $$
+  select round(6371000 * 2 * asin(least(1, sqrt(power(sin(radians(lat2 - lat1) / 2), 2) + cos(radians(lat1)) * cos(radians(lat2)) * power(sin(radians(lng2 - lng1) / 2), 2)))))::int $$;
+
+-- Staff scans the school QR: first scan of the day = check-in, a later scan = check-out (last scan wins).
+create or replace function public.staff_scan(p_token text, p_lat double precision default null, p_lng double precision default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare q public.staff_qr; me public.profiles; d text; nowl time; r public.staff_attendance; dist int; late boolean; id_ text;
+begin
+  if auth.uid() is null then return jsonb_build_object('ok', false, 'error', 'Please sign in first'); end if;
+  select * into me from public.profiles where id = auth.uid();
+  if not found or me.disabled or me.role in ('student', 'pending') then return jsonb_build_object('ok', false, 'error', 'This account cannot mark staff attendance'); end if;
+  select * into q from public.staff_qr where id = 1;
+  if not q.enabled then return jsonb_build_object('ok', false, 'error', 'Staff QR attendance is switched off'); end if;
+  if p_token is distinct from q.token then return jsonb_build_object('ok', false, 'error', 'This QR code is not valid (it may have been replaced). Scan the current school QR.'); end if;
+  if q.lat is not null and q.lng is not null then
+    if p_lat is null or p_lng is null then return jsonb_build_object('ok', false, 'error', 'LOCATION_REQUIRED'); end if;
+    dist := public._dist_m(q.lat, q.lng, p_lat, p_lng);
+    if dist > q.radius_m then return jsonb_build_object('ok', false, 'error', format('You are %s m away from the school. Scan the QR at school.', dist), 'distance', dist); end if;
+  end if;
+  d := to_char(now() at time zone q.tz, 'YYYY-MM-DD'); nowl := (now() at time zone q.tz)::time; id_ := d || '|' || me.id;
+  select * into r from public.staff_attendance where id = id_;
+  if not found then
+    late := nowl > q.late_after::time;
+    insert into public.staff_attendance(id, uid, date, name, role, status, check_in, dist_in, by) values (id_, me.id, d, me.name, me.role, case when late then 'L' else 'P' end, now(), dist, 'scan');
+    return jsonb_build_object('ok', true, 'action', 'in', 'late', late, 'time', now(), 'name', me.name);
+  end if;
+  if r.check_in is null then
+    late := nowl > q.late_after::time;
+    update public.staff_attendance set check_in = now(), status = case when late then 'L' else 'P' end, dist_in = dist, by = 'scan' where id = id_;
+    return jsonb_build_object('ok', true, 'action', 'in', 'late', late, 'time', now(), 'name', me.name);
+  end if;
+  if r.check_out is null and now() - r.check_in < make_interval(mins => q.min_gap_min) then
+    return jsonb_build_object('ok', true, 'action', 'already_in', 'time', r.check_in, 'name', me.name);
+  end if;
+  update public.staff_attendance set check_out = now(), dist_out = dist where id = id_;
+  return jsonb_build_object('ok', true, 'action', 'out', 'time', now(), 'name', me.name, 'in', r.check_in);
+end $$;
+grant execute on function public.staff_scan(text, double precision, double precision) to authenticated;
+revoke execute on function public.staff_scan(text, double precision, double precision) from anon, public;

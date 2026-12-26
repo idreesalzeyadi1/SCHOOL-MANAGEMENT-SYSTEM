@@ -589,3 +589,17 @@ export function printCertificates(list) {
   const w = window.open('', '_blank', 'width=1100,height=800'); if (!w) return false
   w.document.write(certificateDoc(list, { print: true })); w.document.close(); return true
 }
+
+// ---- Staff attendance QR poster (A4 portrait) ----
+export async function printStaffQr(url) {
+  const QR = (await import('qrcode')).default
+  const img = await QR.toDataURL(url, { width: 900, margin: 1 })
+  const w = window.open('', '_blank', 'width=800,height=1000'); if (!w) return false
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Staff Attendance QR</title><style>@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Poppins,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pg{width:210mm;height:297mm;padding:14mm;position:relative;text-align:center;border:3mm solid #0a4636}.in{border:.6mm solid #f5a524;height:100%;padding:12mm 10mm;display:flex;flex-direction:column;align-items:center}
+.logo{height:26mm}h1{margin:3mm 0 0;font-size:22pt;color:#0a4636}.t{color:#64748b;font-size:10pt}h2{margin:9mm 0 1mm;font-size:26pt;background:#0a4636;color:#fff;padding:3mm 10mm;border-radius:3mm}
+.qr{width:110mm;height:110mm;margin:8mm 0;border:2mm solid #f5a524;border-radius:4mm;padding:3mm}ol{text-align:left;font-size:13pt;line-height:1.7;margin:0 0 4mm;padding-left:8mm}.ur{direction:rtl;text-align:right;font-size:15pt;line-height:1.9;font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq',serif;color:#0a4636;margin-top:2mm}</style></head><body>
+<div class="pg"><div class="in">${logoTag('logo')}<h1>${escH(school.name)}</h1><div class="t">${escH(school.tagline || '')}</div><h2>STAFF ATTENDANCE</h2><img class="qr" src="${img}">
+<ol><li>Open the school app on your phone, go to <b>My Attendance</b> and tap <b>Scan school QR</b> (or scan with the phone camera).</li><li>Scan on <b>arrival</b> to check in.</li><li>Scan again when <b>leaving</b> to check out.</li></ol>
+<div class="ur">آمد پر اور واپسی پر اس کوڈ کو اسکین کریں</div></div></div><script>window.onload=()=>setTimeout(()=>window.print(),600)</script></body></html>`); w.document.close(); return true
+}
