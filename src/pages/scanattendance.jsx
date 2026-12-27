@@ -4,7 +4,11 @@ import { useData } from '../context/DataContext'
 import { useAuth } from '../context/AuthContext'
 import { Avatar, Badge, Empty, PageHeader, Section, useToast } from '../components/ui'
 import QrScanner, { beep } from '../components/QrScanner'
+import { school } from '../config'
 import { today } from '../lib/utils'
+
+const hm = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') }
+const t12 = (t) => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` }
 
 // The GRN printed in the ID-card QR ("School|GRN 100001|Name|Class") — also accepts a plain GRN typed by hand.
 const grnOf = (t) => { const m = String(t).match(/GRN\s*[:#-]?\s*([A-Za-z0-9-]+)/i); return (m ? m[1] : String(t)).trim() }
@@ -20,8 +24,11 @@ export default function ScanAttendance({ admin }) {
   const seeded = useRef('')
   useEffect(() => { if (seeded.current === key) return; seeded.current = key; setPresent(Object.fromEntries(Object.entries(saved?.recs || {}).filter(([, r]) => r.status === 'P').map(([id]) => [id, true]))); setFlash(null) }, [key, saved])
 
+  const from = school.attFrom || '04:00'; const until = school.attUntil || '14:00'
+  const closed = () => { const n = hm(); return n < from || n > until }
   const handle = (text) => {
     if (locked && !admin) return
+    if (closed()) { beep(false); setFlash({ bad: true, msg: `Scan time is over — attendance scanning is only allowed between ${t12(from)} and ${t12(until)}` }); return }
     const grn = grnOf(text); const s = db.students.find((x) => String(x.grn) === grn)
     if (!s) { beep(false); setFlash({ bad: true, msg: `No student found for “${grn}” in your classes` }); return }
     if (s.cls !== c) { beep(false); setFlash({ bad: true, s, msg: `${s.name} is in Class ${s.cls}, not Class ${c}` }); return }
@@ -41,7 +48,7 @@ export default function ScanAttendance({ admin }) {
     <>
       <PageHeader serif={false} eyebrow="Attendance" title="Scan Attendance" subtitle="Point the camera at each student's ID card QR. Students you scan are marked present; the rest can be marked absent when you save." />
       <div className="mb-4 flex flex-wrap items-center gap-3"><select className="input !w-auto" value={c} onChange={(e) => { setCls(e.target.value) }}>{classes.map((x) => <option key={x} value={x}>Class {x}</option>)}</select>
-        <Badge tone={n === roster.length && n ? 'green' : 'blue'} className="!py-2 !text-sm">{n} / {roster.length} present</Badge>{locked && <Badge tone="red"><Lock size={12} className="mr-1 inline" />Register locked{admin ? '' : ' — ask the principal to unlock'}</Badge>}</div>
+        <Badge tone="slate">Scan time {t12(from)} – {t12(until)}</Badge><Badge tone={n === roster.length && n ? 'green' : 'blue'} className="!py-2 !text-sm">{n} / {roster.length} present</Badge>{locked && <Badge tone="red"><Lock size={12} className="mr-1 inline" />Register locked{admin ? '' : ' — ask the principal to unlock'}</Badge>}</div>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,420px)_1fr]">
         <div>
           {on ? <QrScanner onScan={handle} paused={locked && !admin} /> : <button className="btn-soft flex aspect-square w-full items-center justify-center" onClick={() => setOn(true)}><ScanLine size={22} />Start camera</button>}

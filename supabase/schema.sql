@@ -401,6 +401,8 @@ create table if not exists public.staff_qr (
   min_gap_min int not null default 10,               -- a 2nd scan within this many minutes is ignored (double scan)
   tz text not null default 'Asia/Karachi'
 );
+alter table public.staff_qr add column if not exists checkin_from text not null default '04:00';   -- earliest check-in
+alter table public.staff_qr add column if not exists checkin_until text not null default '14:00';  -- check-in closes (check-out stays open)
 insert into public.staff_qr(id) values (1) on conflict (id) do nothing;
 alter table public.staff_qr enable row level security;
 drop policy if exists staff_qr_admin on public.staff_qr;
@@ -453,6 +455,9 @@ begin
   end if;
   d := to_char(now() at time zone q.tz, 'YYYY-MM-DD'); nowl := (now() at time zone q.tz)::time; id_ := d || '|' || me.id;
   select * into r from public.staff_attendance where id = id_;
+  if (not found or r.check_in is null) and (nowl < q.checkin_from::time or nowl > q.checkin_until::time) then
+    return jsonb_build_object('ok', false, 'error', format('Scan time is over — check-in is only allowed between %s and %s.', to_char(q.checkin_from::time, 'HH12:MI AM'), to_char(q.checkin_until::time, 'HH12:MI AM')));
+  end if;
   if not found then
     late := nowl > q.late_after::time;
     insert into public.staff_attendance(id, uid, date, name, role, status, check_in, dist_in, by) values (id_, me.id, d, me.name, me.role, case when late then 'L' else 'P' end, now(), dist, 'scan');

@@ -54,6 +54,7 @@ export function DataProvider({ children }) {
   { // admin-editable overrides (Academic Configuration / System Settings) win over .env values
     const c = db.settings.find((x) => x.id === 'config')
     if (c) ['name', 'tagline', 'city', 'whatsapp', 'principalName', 'bank', 'session', 'term', 'exam', 'currency'].forEach((k) => { if (c[k]) school[k] = c[k] });
+    if (c) ['attFrom', 'attUntil'].forEach((k) => { if (/^\d\d:\d\d$/.test(c[k] || '')) school[k] = c[k] })
     if (c) ['passMark', 'minAttendance', 'lateFee'].forEach((k) => { if (c[k] !== undefined && c[k] !== '' && !isNaN(Number(c[k]))) school[k] = Number(c[k]) })
   }
   const uidKey = user?.uid

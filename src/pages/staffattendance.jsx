@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useData } from '../context/DataContext'
 import { useAuth } from '../context/AuthContext'
 import { Avatar, Badge, Empty, Field, PageHeader, Section, Stat, TableWrap, THead, Tabs, useToast } from '../components/ui'
+import { school } from '../config'
 import { STATUS } from './myattendance'
 import { hhmm, staffQrUrl } from '../lib/staffscan'
 import { printStaffQr } from '../lib/print'
@@ -15,7 +16,9 @@ const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => 
 const dim = (m) => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo, 0).getDate() }
 
 export default function StaffAttendance() {
-  const { db } = useData(); const { user } = useAuth(); const toast = useToast()
+  const { db, saveSettings } = useData(); const { user } = useAuth(); const toast = useToast()
+  const [win, setWin] = useState({ from: school.attFrom || '04:00', until: school.attUntil || '14:00' })
+  useEffect(() => { setWin({ from: school.attFrom || '04:00', until: school.attUntil || '14:00' }) }, [db.settings])
   const [tab, setTab] = useState('today'); const [rows, setRows] = useState([]); const [err, setErr] = useState('')
   const [month, setMonth] = useState(today().slice(0, 7)); const [cfg, setCfg] = useState(null); const [qr, setQr] = useState('')
   const staff = useMemo(() => db.profiles.filter((p) => p.role && !['student', 'pending'].includes(p.role) && !p.disabled).sort((a, b) => (a.name || '').localeCompare(b.name || '')), [db.profiles])
@@ -63,12 +66,17 @@ export default function StaffAttendance() {
           <label className="col-span-2 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={!!cfg.enabled} onChange={(e) => setCfg({ ...cfg, enabled: e.target.checked })} />Staff QR attendance enabled</label>
           <Field label="School start time"><input type="time" className="input" value={(cfg.start_time || '').slice(0, 5)} onChange={(e) => setCfg({ ...cfg, start_time: e.target.value })} /></Field>
           <Field label="Late after"><input type="time" className="input" value={(cfg.late_after || '').slice(0, 5)} onChange={(e) => setCfg({ ...cfg, late_after: e.target.value })} /></Field>
+          <Field label="Check-in opens at" hint="Earliest time a scan counts as check-in."><input type="time" className="input" value={(cfg.checkin_from || '04:00').slice(0, 5)} onChange={(e) => setCfg({ ...cfg, checkin_from: e.target.value })} /></Field>
+          <Field label="Check-in closes at" hint="After this, check-in is refused. Check-out still works."><input type="time" className="input" value={(cfg.checkin_until || '14:00').slice(0, 5)} onChange={(e) => setCfg({ ...cfg, checkin_until: e.target.value })} /></Field>
           <Field label="Min. minutes between scans" hint="Stops accidental check-out right after check-in."><input type="number" className="input" value={cfg.min_gap_min ?? 10} onChange={(e) => setCfg({ ...cfg, min_gap_min: +e.target.value })} /></Field>
           <Field label="Allowed radius (metres)" hint="Only used when a location is set."><input type="number" className="input" value={cfg.radius_m ?? 150} onChange={(e) => setCfg({ ...cfg, radius_m: +e.target.value })} /></Field>
           <Field label="Latitude"><input className="input" value={cfg.lat ?? ''} onChange={(e) => setCfg({ ...cfg, lat: e.target.value === '' ? null : +e.target.value })} /></Field>
           <Field label="Longitude"><input className="input" value={cfg.lng ?? ''} onChange={(e) => setCfg({ ...cfg, lng: e.target.value === '' ? null : +e.target.value })} /></Field>
           <div className="col-span-2 flex flex-wrap gap-2"><button className="btn-soft" onClick={here}><LocateFixed size={15} />Use my current location (stand at school)</button><button className="btn-soft" onClick={() => setCfg({ ...cfg, lat: null, lng: null })}>Disable location check</button></div>
-          <div className="col-span-2"><button className="btn-primary" onClick={() => saveCfg({})}><Save size={15} />Save settings</button></div></div></Section></div> : <Section><Empty text="Staff QR is not set up. Run the latest supabase/schema.sql." /></Section>)}
+          <div className="col-span-2 mt-2 border-t border-slate-100 pt-3 text-sm font-bold">Student card scanning (teachers)</div>
+          <Field label="Scanning opens at"><input type="time" className="input" value={win.from} onChange={(e) => setWin({ ...win, from: e.target.value })} /></Field>
+          <Field label="Scanning closes at" hint="Teachers cannot scan student cards outside this time."><input type="time" className="input" value={win.until} onChange={(e) => setWin({ ...win, until: e.target.value })} /></Field>
+          <div className="col-span-2"><button className="btn-primary" onClick={() => { saveSettings({ attFrom: win.from, attUntil: win.until }); saveCfg({}) }}><Save size={15} />Save settings</button></div></div></Section></div> : <Section><Empty text="Staff QR is not set up. Run the latest supabase/schema.sql." /></Section>)}
     </>
   )
 }
