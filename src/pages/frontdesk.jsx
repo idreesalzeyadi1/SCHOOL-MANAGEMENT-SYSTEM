@@ -1,4 +1,5 @@
 import PhotoInput from '../components/PhotoInput'
+import PaperMaker from './papermaker'
 import ScanAttendance from './scanattendance'
 import MyAttendance from './myattendance'
 import StaffAttendance from './staffattendance'
@@ -244,5 +245,5 @@ function StudentSearch() {
 }
 
 export default function FrontDesk() {
-  return (<><Route path="my-attendance" element={<MyAttendance />} /><Route path="announcements" element={<Announcements />} /><Route index element={<Dashboard />} /><Route path="enquiries" element={<Enquiries />} /><Route path="new-admission" element={<NewAdmission />} /><Route path="visitors" element={<Visitors />} /><Route path="appointments" element={<Appointments />} /><Route path="student-search" element={<StudentSearch />} /><Route path="profile" element={<ProfilePage />} /></>)
+  return (<><Route path="my-attendance" element={<MyAttendance />} /><Route path="paper-maker" element={<PaperMaker />} /><Route path="announcements" element={<Announcements />} /><Route index element={<Dashboard />} /><Route path="enquiries" element={<Enquiries />} /><Route path="new-admission" element={<NewAdmission />} /><Route path="visitors" element={<Visitors />} /><Route path="appointments" element={<Appointments />} /><Route path="student-search" element={<StudentSearch />} /><Route path="profile" element={<ProfilePage />} /></>)
 }

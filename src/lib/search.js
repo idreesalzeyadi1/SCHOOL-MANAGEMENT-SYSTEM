@@ -25,13 +25,16 @@ function tokenScore(tok, words) {
   return best
 }
 
-export function score(query, text) {
-  const toks = norm(query).split(' ').filter(Boolean)
+const STOP = new Set(['school', 'page', 'menu', 'option', 'the', 'of', 'for', 'a', 'an', 'and', 'in', 'to'])
+// partial = true: words that match nothing are skipped (score is lowered) instead of rejecting the whole result
+export function score(query, text, partial = false) {
+  let toks = norm(query).split(' ').filter(Boolean)
+  const keep = toks.filter((t) => !STOP.has(t)); if (keep.length) toks = keep
   if (!toks.length) return 0
   const words = norm(text).split(' ').filter(Boolean)
-  let total = 0
-  for (const t of toks) { const s = tokenScore(t, words); if (!s) return 0; total += s }
-  return total / toks.length
+  let total = 0, hit = 0
+  for (const t of toks) { const s = tokenScore(t, words); if (!s) { if (!partial) return 0; continue } total += s; hit++ }
+  return hit ? (total / toks.length) : 0
 }
 
 // extra words so pages are found by what people call them
@@ -42,5 +45,8 @@ export const PAGE_WORDS = {
   'student-fees': 'student fees ledger', reports: 'reports summary collection', visitors: 'visitors gate pass guests', enquiries: 'enquiries inquiry leads', 'new-admission': 'new admission request',
   appointments: 'appointments meetings', 'student-search': 'student search directory', profile: 'profile password email account settings', timetable: 'timetable schedule periods routine',
   exams: 'exams datesheet paper schedule', results: 'results marks report card', announcements: 'announcements notices circular', calendar: 'calendar events holidays', subjects: 'subjects courses',
+  'scan-attendance': 'qr scan camera id card student attendance', 'staff-attendance': 'qr staff teacher check in check out attendance poster', 'my-attendance': 'my check in check out qr scan arrival',
+  'award-lists': 'award list marks sheet subject print', 'master-sheet': 'master sheet result cross check class', 'top-positions': 'top positions standing toppers rank', certificates: 'certificate slc bonafide character experience achievement', 'access-links': 'access link marks entry guest password', payroll: 'salary salaries payroll staff pay', expenses: 'expenses spending cost', idcards: 'id card cards qr print', 'online-payments': 'online payments jazzcash easypaisa claims', promotion: 'promote students next class', backup: 'backup restore recovery data', audit: 'audit logs activity history', settings: 'system settings school name logo', roles: 'roles permissions', security: 'security password profile',
+  'paper-maker': 'paper maker question paper exam mcq section generate print test',
   campuses: 'schools campuses branches', admins: 'admin accounts principals', campus: 'campus',
 }

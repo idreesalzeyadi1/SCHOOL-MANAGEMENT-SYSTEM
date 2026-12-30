@@ -40,8 +40,16 @@ export default function GlobalSearch({ role, user }) {
 
   const results = useMemo(() => {
     if (!q.trim()) return []
-    const rank = (arr, bonus = 0) => arr.map((r) => ({ r, s: score(q, r.words) + bonus })).filter((x) => x.s > 0)
-    return [...rank(pages, 10), ...rank(records)].sort((a, b) => b.s - a.s).slice(0, 8).map((x) => x.r)
+    const run = (partial) => {
+      const rank = (arr) => arr.map((r) => ({ r, s: score(q, r.words, partial) })).filter((x) => x.s > 0)
+      const rankPages = pages.map((r) => { const l = score(q, r.title, partial); return { r, s: l ? l + 20 : score(q, r.words, partial) - 25 } }).filter((x) => x.s > 0)
+      return [...rankPages, ...rank(records)]
+    }
+    let all = run(false); if (!all.length) all = run(true)
+    all.sort((a, b) => b.s - a.s)
+    // when something matches the typed word itself (exact / starts with / contains), hide the loose typo-guesses
+    const best = all.length ? all[0].s : 0; const cut = best >= 55 ? Math.max(55, best - 15) : 0
+    return all.filter((x) => x.s >= cut).slice(0, 8).map((x) => x.r)
   }, [q, pages, records])
 
   useEffect(() => { setHi(0) }, [q])
