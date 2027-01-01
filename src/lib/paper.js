@@ -50,7 +50,7 @@ export function paperTotals(p) {
 }
 
 const CSS = `@page{size:A4;margin:12mm 13mm}*{box-sizing:border-box}html,body{margin:0}body{font-family:Cambria,'Times New Roman',Georgia,serif;font-size:10.5pt;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.pg{width:184mm;margin:0 auto}.sch{text-align:center;margin-bottom:2.5mm}.sch img{height:13mm;vertical-align:middle;margin-right:3mm}.sch b{font-size:15pt;vertical-align:middle;letter-spacing:.3px}
+.pg{width:184mm;margin:0 auto}.pt{width:100%;border-collapse:collapse}.pt>thead>tr>td,.pt>tbody>tr>td{padding:0}.sch{display:flex;align-items:center;min-height:15mm;margin-bottom:2.5mm;text-align:center}.sch .lg,.sch .sp{width:28mm;flex:none}.sch img{height:15mm;max-width:28mm;object-fit:contain;display:block}.sch .nm{flex:1}.sch b{display:block;font-size:16pt;letter-spacing:.3px}.sch small{display:block;font-size:8.5pt;color:#444}
 .hd{display:flex;gap:2mm;margin-bottom:2mm}.box{border:.35mm solid #111}.l{flex:1;display:grid;grid-template-columns:1fr 1fr;font-size:9pt}.l div{padding:1.6mm 2.2mm;min-height:7.5mm}.l b{font-weight:700}
 .r{width:52mm;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto;font-size:8.5pt;font-weight:700}.r .oh{grid-column:1/3;border-bottom:.35mm solid #111;padding:1.2mm 2mm}.r .ob{grid-column:1/3;display:flex;justify-content:flex-end;padding:2mm}.r .ob i{width:21mm;height:11mm;border:.35mm solid #111;border-radius:1.5mm;display:block}.r .tm{padding:1.2mm 2mm;border-top:.35mm solid #111}.r .tv{padding:1mm 2mm;border-top:.35mm solid #111;text-align:center;font-size:10pt}
 .tl{font-size:8.5pt;font-weight:700;margin:1.5mm 0 3mm}.sec{text-align:center;font-weight:800;font-size:9.5pt;letter-spacing:.5px;margin:3mm 0 2.5mm;position:relative}.sec span{position:absolute;right:0}
@@ -67,9 +67,9 @@ export function paperHtml(p, { print = false } = {}) {
   const blanks = parseLines(p.blanks); const mcqs = parseMcqs(p.mcqs); const bq = parseLines(p.bQs); const cq = parseLines(p.cQs)
   const blank = (s) => esc(s).replace(/_{2,}/g, '<span class="ln"></span>')
   const secA = (p.blanksOn || p.mcqOn)
-  let h = ''
-  if (p.showSchool) h += `<div class="sch">${school.logo ? `<img src="${esc(absUrl(school.logo))}" onerror="this.style.display='none'">` : ''}<b>${esc(school.name)}</b></div>`
-  h += `<div class="hd"><div class="box l"><div><b>Name:</b> ____________</div><div><b>Roll No:</b></div><div><b>Class:</b> ${esc(p.cls)}</div><div><b>Exam:</b> ${esc(p.exam)}</div><div><b>Paper:</b> ${esc(p.subject)}</div><div><b>Time Allowed</b> ${esc(p.time)}</div><div><b>Session:</b> ${esc(p.session)}</div><div><b>Date:</b> ${esc(dateFmt(p.date))}</div></div>
+  let h = '', head = ''
+  if (p.showSchool) head += `<div class="sch"><div class="lg">${school.logo ? `<img src="${esc(absUrl(school.logo))}" onerror="this.style.display='none'">` : ''}</div><div class="nm"><b>${esc(school.name)}</b>${school.tagline ? `<small>${esc(school.tagline)}</small>` : ''}</div><div class="sp"></div></div>`
+  head += `<div class="hd"><div class="box l"><div><b>Name:</b> ____________</div><div><b>Roll No:</b></div><div><b>Class:</b> ${esc(p.cls)}</div><div><b>Exam:</b> ${esc(p.exam)}</div><div><b>Paper:</b> ${esc(p.subject)}</div><div><b>Time Allowed</b> ${esc(p.time)}</div><div><b>Session:</b> ${esc(p.session)}</div><div><b>Date:</b> ${esc(dateFmt(p.date))}</div></div>
     <div class="box r"><div class="oh">Obtained Marks</div><div class="ob"><i></i></div><div class="tm">Total Marks</div><div class="tv">${T.total}</div></div></div>`
   if (secA) {
     h += `<div class="tl">Time allowed for section – A is ${esc(p.timeA)}</div><div class="sec">SECTION-A${''}</div>`
@@ -93,7 +93,7 @@ export function paperHtml(p, { print = false } = {}) {
   const bFirst = p.bOn
   h += sect(p.bOn, 'B', Number(p.bAttempt) || 0, Number(p.bEach) || 0, p.bTitle, bq, true)
   h += sect(p.cOn, 'C', Number(p.cAttempt) || 0, Number(p.cEach) || 0, p.cTitle, cq, !bFirst)
-  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(p.subject || 'Question paper')} — ${esc(p.cls)}</title><style>${CSS}</style></head><body class="${p.rtl ? 'rtl' : ''}"><div class="pg">${h}</div>${print ? '<script>window.onload=()=>setTimeout(()=>window.print(),500)</script>' : ''}</body></html>`
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(p.subject || 'Question paper')} — ${esc(p.cls)}</title><style>${CSS}</style></head><body class="${p.rtl ? 'rtl' : ''}"><div class="pg"><table class="pt"><thead><tr><td>${head}</td></tr></thead><tbody><tr><td>${h}</td></tr></tbody></table></div>${print ? '<script>window.onload=()=>setTimeout(()=>window.print(),500)</script>' : ''}</body></html>`
 }
 
 export function printPaper(p) {
